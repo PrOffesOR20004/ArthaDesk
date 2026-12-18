@@ -54,6 +54,23 @@ class Settings(BaseSettings):
     # Hard guardrail: live order execution is strictly prohibited in initial release (Spec §53)
     live_order_execution_enabled: bool = Field(default=False)
 
+    # ArthaDesk v0.7.4 AI Provider & Research Configuration (backend-only; optional)
+    ai_preferred_provider: str = Field(default="auto")  # auto | anthropic | fcc | ollama | deterministic
+    anthropic_api_key: str = Field(default="")
+    anthropic_base_url: str = Field(default="https://api.anthropic.com")
+    anthropic_model: str = Field(default="claude-sonnet-4-20250514")
+    fcc_base_url: str = Field(default="")
+    fcc_api_key: str = Field(default="")
+    fcc_model: str = Field(default="")
+    ollama_base_url: str = Field(default="http://127.0.0.1:11434")
+    ollama_model: str = Field(default="qwen2.5:3b")
+    tavily_api_key: str = Field(default="")
+    brave_api_key: str = Field(default="")
+    ai_web_search_enabled: bool = Field(default=True)
+    ai_max_tool_iterations: int = Field(default=4)
+    ai_request_timeout_sec: float = Field(default=35.0)
+    proactive_monitor_interval_sec: int = Field(default=60)
+
     @field_validator("live_order_execution_enabled")
     @classmethod
     def enforce_no_live_execution(cls, v: bool) -> bool:

@@ -11,7 +11,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
 from app import database
-from app.api import auth, groww, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, v070_terminal, workspace
+from app.api import ai_assistant, auth, groww, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, v070_terminal, workspace
+from app.ai.proactive_monitor import proactive_monitor_worker
 from app.config import configure_logging, get_settings
 from app.models import tables  # noqa: F401
 from app.providers.base import ProviderError
@@ -50,9 +51,11 @@ async def lifespan(_app: FastAPI):
     demo_feed_poller.start()
     groww_live_service.start()
     universe_rolling_scanner.start()
+    proactive_monitor_worker.start()
     try:
         yield
     finally:
+        await proactive_monitor_worker.stop()
         await universe_rolling_scanner.stop()
         await groww_live_service.stop()
         await demo_feed_poller.stop()
@@ -225,6 +228,7 @@ def create_app() -> FastAPI:
     app.include_router(replay_backtest.router)
     app.include_router(workspace.router)
     app.include_router(ml_lab.router)
+    app.include_router(ai_assistant.router)
 
     @app.websocket("/ws/market")
     async def ws_market_stream(websocket: WebSocket):

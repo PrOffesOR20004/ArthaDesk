@@ -856,3 +856,139 @@ class MLForwardPrediction(Base):
     estimated_charges: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
     realised_net_pnl: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
     prediction_correct: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+
+
+# ============================================================================
+# DOMAIN 5: ARTHADESK v0.7.4 AI-FIRST ASSISTANT, PROACTIVE MONITOR & PUSH
+# Strictly additive; zero broker order-write state or credentials in plaintext.
+# ============================================================================
+
+
+class AIConversation(Base):
+    __tablename__ = "ai_conversations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False, default="New ArthaDesk AI Session")
+    current_route: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AIMessage(Base):
+    __tablename__ = "ai_messages"
+    __table_args__ = (Index("ix_ai_messages_conv_created", "conversation_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("ai_conversations.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)  # user | assistant | system
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    intent: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    tool_calls_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    citations_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    ui_actions_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    pending_confirmation_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    usage_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AIMemoryItem(Base):
+    """Explicit non-sensitive user preferences & saved memory (never stores credentials)."""
+
+    __tablename__ = "ai_memory_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    category: Mapped[str] = mapped_column(String(32), nullable=False, default="preference")  # preference | instruction | workflow | watchlist
+    key: Mapped[str] = mapped_column(String(96), nullable=False, unique=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AIProviderConfig(Base):
+    """Backend-only AI provider settings with Fernet-encrypted optional API keys."""
+
+    __tablename__ = "ai_provider_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    preferred_provider: Mapped[str] = mapped_column(String(32), nullable=False, default="auto")  # auto|anthropic|fcc|ollama|deterministic
+    preferred_model: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    fallback_provider: Mapped[str] = mapped_column(String(32), nullable=False, default="ollama")
+    fallback_model: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    anthropic_base_url: Mapped[str] = mapped_column(String(255), nullable=False, default="https://api.anthropic.com")
+    anthropic_api_key_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fcc_base_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fcc_api_key_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fcc_model: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    ollama_base_url: Mapped[str] = mapped_column(String(255), nullable=False, default="http://127.0.0.1:11434")
+    ollama_model: Mapped[str] = mapped_column(String(96), nullable=False, default="qwen2.5:3b")
+    web_search_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    voice_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    voice_auto_speak: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    memory_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    response_style: Mapped[str] = mapped_column(String(32), nullable=False, default="balanced")  # concise|balanced|detailed
+    preferred_language: Mapped[str] = mapped_column(String(32), nullable=False, default="en-IN")
+    max_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=900)
+    daily_token_budget: Mapped[int] = mapped_column(Integer, nullable=False, default=200000)
+    tokens_used_today: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AIToolAuditLog(Base):
+    """Immutable audit log of every agent tool invocation (Class A / B / C)."""
+
+    __tablename__ = "ai_tool_audit_logs"
+    __table_args__ = (Index("ix_ai_tool_audit_created", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tool_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    action_class: Mapped[str] = mapped_column(String(8), nullable=False, default="A")  # A | B | C
+    arguments_redacted: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)  # EXECUTED | BLOCKED | PENDING_CONFIRMATION | ERROR
+    confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ProactiveInsight(Base):
+    """Autonomous deterministic monitor detections + optional LLM explanation."""
+
+    __tablename__ = "proactive_insights"
+    __table_args__ = (Index("ix_proactive_insights_created", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_key: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(48), nullable=False)  # POSITION_RISK | OPPORTUNITY | DATA_HEALTH | PORTFOLIO_RISK | SYSTEM
+    opportunity_status: Mapped[str] = mapped_column(String(48), nullable=False, default="RESEARCH_OPPORTUNITY")
+    priority: Mapped[str] = mapped_column(String(16), nullable=False, default="MEDIUM")  # CRITICAL|HIGH|MEDIUM|LOW|INFORMATIONAL
+    symbol: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    deterministic_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    ai_explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_provider_used: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    route_href: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    delivery_status: Mapped[str] = mapped_column(String(32), nullable=False, default="EVENT_CREATED")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class WebPushSubscription(Base):
+    """User-opted-in browser Web Push subscriptions."""
+
+    __tablename__ = "web_push_subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    endpoint: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    p256dh: Mapped[str] = mapped_column(Text, nullable=False)
+    auth_key: Mapped[str] = mapped_column(Text, nullable=False)
+    user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
