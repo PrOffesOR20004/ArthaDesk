@@ -70,6 +70,25 @@ export default function PreMarketIntelligencePage() {
         }
       />
 
+      {/* Explicit Separation: Previous-Session Close Reference vs Current Pre-Open Call Auction */}
+      <Card className="p-3.5 border-amber-500/35 bg-amber-500/[0.06] text-xs space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-semibold text-amber-500">
+            Data Separation Disclosure: Previous-Session Reference vs Current Pre-Open Auction
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge label="PREV SESSION REF: AVAILABLE" tone="info" />
+            <StatusBadge
+              label={subphase ? "LIVE AUCTION IEP: CHECK PROVIDER" : "LIVE AUCTION IEP / IEQ: UNAVAILABLE"}
+              tone="warn"
+            />
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300">
+          Prices and PDH/PDL shown below are <strong>previous-session close references</strong> — they are NOT labelled as live pre-open auction ticks. Indicative Equilibrium Price (IEP), Indicative Equilibrium Quantity (IEQ), and pre-open buy/sell order-book imbalance are explicitly marked <code>UNAVAILABLE</code> unless supplied by an active 09:00–09:15 IST exchange auction feed.
+        </p>
+      </Card>
+
       {err && <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">{err}</div>}
 
       <Card className="p-4 space-y-3">
@@ -222,7 +241,10 @@ export default function PreMarketIntelligencePage() {
                     <div>PDL: {c.pdl ? formatINR(c.pdl) : "N/A"}</div>
                   </td>
                   <td className="py-2.5 pr-3 font-mono text-[10px]">
-                    <StatusBadge label={c.data_quality} tone={c.data_quality === "VERIFIED" ? "bull" : "warn"} />
+                    <StatusBadge
+                      label={c.iep ? "PRE_OPEN_IEP_AVAILABLE" : "PREV_SESSION_CLOSE_ONLY"}
+                      tone={c.iep ? "bull" : "warn"}
+                    />
                     <div className="mt-1 text-slate-500">{c.source}</div>
                     <div className="text-slate-500">{c.timestamp ? formatIST(c.timestamp) : "—"}</div>
                   </td>

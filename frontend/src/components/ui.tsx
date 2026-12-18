@@ -57,6 +57,7 @@ export function DomainBanner({
 }: {
   domain:
     | "ACTUAL_GROWW"
+    | "MANUAL_ACTUAL"
     | "PAPER_SIMULATED"
     | "HISTORICAL_BACKTEST"
     | "HISTORICAL_REPLAY"
@@ -70,6 +71,11 @@ export function DomainBanner({
     ACTUAL_GROWW: {
       cls: "bg-sky-500/10 border-sky-500/35 text-sky-800 dark:text-sky-300",
       tag: "ACTUAL GROWW · READ-ONLY",
+      icon: <Info className="h-4 w-4 shrink-0" />,
+    },
+    MANUAL_ACTUAL: {
+      cls: "bg-teal-500/10 border-teal-500/35 text-teal-800 dark:text-teal-300",
+      tag: "MANUAL ACTUAL · USER-LOGGED LEDGER",
       icon: <Info className="h-4 w-4 shrink-0" />,
     },
     PAPER_SIMULATED: {

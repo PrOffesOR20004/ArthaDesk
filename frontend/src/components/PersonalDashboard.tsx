@@ -13,6 +13,7 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
@@ -37,6 +38,30 @@ export function PersonalDashboard() {
   const [chartLoading, setChartLoading] = useState(false);
   const [oppTab, setOppTab] = useState<"buy" | "short" | "exits" | "watch" | "rejected">("buy");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [aiBrief, setAiBrief] = useState<{ status: any; insights: any[]; unread: number }>({
+    status: null,
+    insights: [],
+    unread: 0,
+  });
+
+  useEffect(() => {
+    Promise.all([
+      apiFetch("/api/v1/ai/status").catch(() => null),
+      apiFetch("/api/v1/ai/proactive/insights?limit=5").catch(() => null),
+    ]).then(([st, ins]) => {
+      setAiBrief({
+        status: st,
+        insights: ins?.items || [],
+        unread: Number(ins?.unread_count || 0),
+      });
+    });
+  }, [version]);
+
+  const openAssistant = (prompt?: string, tab?: "chat" | "insights") => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("arthadesk:open_ai", { detail: { prompt, tab } }));
+    }
+  };
 
   const loadHome = useCallback(async () => {
     setError(null);
@@ -237,6 +262,14 @@ export function PersonalDashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => openAssistant("Give me a concise briefing of my holdings, market status, and top risks today.")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Ask ArthaDesk AI
+          </button>
+          <button
+            type="button"
             onClick={() => setShowDiagnostics((v) => !v)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
@@ -254,6 +287,51 @@ export function PersonalDashboard() {
           </button>
         </div>
       </div>
+
+      {/* ArthaDesk AI Daily Attention & Proactive Monitor Strip */}
+      <Card className="p-3.5 border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.06] via-transparent to-sky-500/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  ArthaDesk AI Assistant &amp; Proactive Attention
+                </span>
+                <span className="font-mono text-[10px] rounded border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-slate-600 dark:text-slate-300">
+                  {aiBrief.status?.banner || "AI Assistant Active"}
+                </span>
+                {aiBrief.unread > 0 && (
+                  <StatusBadge label={`${aiBrief.unread} UNREAD INSIGHTS`} tone="warn" />
+                )}
+              </div>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 truncate max-w-3xl">
+                {aiBrief.insights[0]
+                  ? `${aiBrief.insights[0].severity}: ${aiBrief.insights[0].title} — ${aiBrief.insights[0].summary}`
+                  : "Proactive monitor is watching your real Groww holdings, stop-loss protection plans, ML drift gates, and Groww session health."}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAssistant("Review my real Groww holdings (JPL, RELIANCE), concentration risk, and stop-loss protection.")}
+              className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-2.5 py-1.5 text-[11px] font-medium hover:border-emerald-500"
+            >
+              Review Holdings
+            </button>
+            <button
+              type="button"
+              onClick={() => openAssistant(undefined, "insights")}
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/20"
+            >
+              Proactive Insights ({aiBrief.unread})
+            </button>
+          </div>
+        </div>
+      </Card>
 
       {/* Expandable Technical Diagnostics (keeps primary screen clean & institutional) */}
       {showDiagnostics && liveStatus && (
