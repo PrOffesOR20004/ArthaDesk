@@ -235,6 +235,10 @@ export function DataModeProvider({ children }: { children: React.ReactNode }) {
             } else if (msg?.type === "GROWW_LIVE_QUOTE_REFRESH" || msg?.type === "UNIVERSE_SCAN_UPDATE") {
               refreshMode();
               setVersion((v) => v + 1);
+            } else if (msg?.type === "PROACTIVE_INSIGHT" && msg.data) {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("arthadesk:proactive_insight", { detail: msg.data }));
+              }
             }
           } catch {
             // ignore non-JSON frames

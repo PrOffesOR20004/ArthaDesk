@@ -1,13 +1,77 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import React, { useCallback, useEffect, useState } from "react";
+import { Bell, Brain, CheckCircle2, RefreshCw, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { apiFetch, formatIST } from "@/lib/api";
 import { Card, StatusBadge } from "@/components/ui";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<any>(null);
   const [form, setForm] = useState<any>({});
   const [msg, setMsg] = useState<string | null>(null);
+
+  // ArthaDesk AI Settings & Memory state
+  const [aiStatus, setAiStatus] = useState<any>(null);
+  const [aiForm, setAiForm] = useState<any>({
+    active_provider: "ollama",
+    anthropic_model: "claude-sonnet-4-20250514",
+    anthropic_api_key: "",
+    fcc_base_url: "",
+    fcc_model: "claude-sonnet-4-20250514",
+    fcc_api_key: "",
+    ollama_base_url: "http://127.0.0.1:11434",
+    ollama_model: "qwen2.5:3b",
+    web_research_enabled: true,
+    voice_enabled: true,
+    memory_enabled: true,
+    response_style: "concise",
+    daily_token_budget: 250000,
+    tavily_api_key: "",
+  });
+  const [aiMsg, setAiMsg] = useState<string | null>(null);
+  const [aiErr, setAiErr] = useState<string | null>(null);
+  const [savingAi, setSavingAi] = useState(false);
+
+  const [memories, setMemories] = useState<any[]>([]);
+  const [newMemKey, setNewMemKey] = useState("");
+  const [newMemVal, setNewMemVal] = useState("");
+  const [memMsg, setMemMsg] = useState<string | null>(null);
+
+  // Notification permission state
+  const [notifPerm, setNotifPerm] = useState<string>("unsupported");
+  const [notifMsg, setNotifMsg] = useState<string | null>(null);
+
+  const loadAi = useCallback(async () => {
+    try {
+      const [st, mem] = await Promise.all([
+        apiFetch("/api/v1/ai/status"),
+        apiFetch("/api/v1/ai/memory"),
+      ]);
+      setAiStatus(st);
+      if (st?.config) {
+        setAiForm((prev: any) => ({
+          ...prev,
+          active_provider: st.config.active_provider || "ollama",
+          anthropic_model: st.config.anthropic_model || "claude-sonnet-4-20250514",
+          fcc_base_url: st.config.fcc_base_url || "",
+          fcc_model: st.config.fcc_model || "claude-sonnet-4-20250514",
+          ollama_base_url: st.config.ollama_base_url || "http://127.0.0.1:11434",
+          ollama_model: st.config.ollama_model || "qwen2.5:3b",
+          web_research_enabled: Boolean(st.config.web_research_enabled),
+          voice_enabled: Boolean(st.config.voice_enabled),
+          memory_enabled: Boolean(st.config.memory_enabled),
+          response_style: st.config.response_style || "concise",
+          daily_token_budget: st.config.daily_token_budget ?? 250000,
+          anthropic_api_key: "",
+          fcc_api_key: "",
+          tavily_api_key: "",
+        }));
+      }
+      setMemories(mem?.items || []);
+    } catch {
+      // ignore if AI endpoint unavailable
+    }
+  }, []);
 
   useEffect(() => {
     apiFetch("/api/v1/settings").then((s) => {
@@ -30,7 +94,11 @@ export default function SettingsPage() {
         max_portfolio_concentration_pct: s.max_portfolio_concentration_pct ?? "",
       });
     });
-  }, []);
+    loadAi();
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifPerm(Notification.permission);
+    }
+  }, [loadAi]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,22 +126,438 @@ export default function SettingsPage() {
     setTimeout(() => setMsg(null), 4000);
   };
 
+  const saveAiSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAi(true);
+    setAiMsg(null);
+    setAiErr(null);
+    try {
+      const payload: Record<string, any> = {
+        active_provider: aiForm.active_provider,
+        anthropic_model: aiForm.anthropic_model,
+        fcc_base_url: aiForm.fcc_base_url,
+        fcc_model: aiForm.fcc_model,
+        ollama_base_url: aiForm.ollama_base_url,
+        ollama_model: aiForm.ollama_model,
+        web_research_enabled: Boolean(aiForm.web_research_enabled),
+        voice_enabled: Boolean(aiForm.voice_enabled),
+        memory_enabled: Boolean(aiForm.memory_enabled),
+        response_style: aiForm.response_style,
+        daily_token_budget: Number(aiForm.daily_token_budget || 250000),
+      };
+      if (aiForm.anthropic_api_key.trim()) payload.anthropic_api_key = aiForm.anthropic_api_key.trim();
+      if (aiForm.fcc_api_key.trim()) payload.fcc_api_key = aiForm.fcc_api_key.trim();
+      if (aiForm.tavily_api_key.trim()) payload.tavily_api_key = aiForm.tavily_api_key.trim();
+
+      const updated = await apiFetch("/api/v1/ai/settings", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      setAiStatus(updated);
+      setAiForm((prev: any) => ({
+        ...prev,
+        anthropic_api_key: "",
+        fcc_api_key: "",
+        tavily_api_key: "",
+      }));
+      setAiMsg("ArthaDesk AI provider settings saved (any API keys stored Fernet-encrypted backend-only).");
+      setTimeout(() => setAiMsg(null), 5000);
+    } catch (err: any) {
+      setAiErr(err?.message || "Failed to update AI settings.");
+    } finally {
+      setSavingAi(false);
+    }
+  };
+
+  const addMemory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMemKey.trim() || !newMemVal.trim()) return;
+    setMemMsg(null);
+    try {
+      await apiFetch("/api/v1/ai/memory", {
+        method: "POST",
+        body: JSON.stringify({
+          category: "preference",
+          key: newMemKey.trim(),
+          value: newMemVal.trim(),
+        }),
+      });
+      setNewMemKey("");
+      setNewMemVal("");
+      setMemMsg("Preference saved to ArthaDesk AI memory.");
+      await loadAi();
+    } catch (err: any) {
+      setMemMsg(err?.message || "Rejected by memory safety guard.");
+    }
+  };
+
+  const removeMemory = async (id: number) => {
+    await apiFetch(`/api/v1/ai/memory/${id}`, { method: "DELETE" });
+    await loadAi();
+  };
+
+  const requestDesktopNotifications = async () => {
+    setNotifMsg(null);
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotifMsg("This browser does not support Desktop Notifications.");
+      return;
+    }
+    const res = await Notification.requestPermission();
+    setNotifPerm(res);
+    if (res === "granted") {
+      try {
+        new Notification("ArthaDesk AI Notifications Enabled", {
+          body: "High & Critical portfolio protection alerts will appear here while ArthaDesk is open.",
+        });
+      } catch {
+        // ignore
+      }
+      setNotifMsg("Browser Desktop Notifications granted and tested.");
+    } else {
+      setNotifMsg(`Notification permission is currently "${res}".`);
+    }
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Personal Risk Controls & Settings</h1>
+          <h1 className="text-xl font-bold tracking-tight">Personal Risk Controls, ArthaDesk AI &amp; Notifications</h1>
           <p className="text-xs text-slate-500">
-            Capital, preferences, and concentration limits remain unconfigured until you explicitly enter them (Part 13). Risk limits are loss controls, not profit targets.
+            Configure capital risk limits, AI provider routing (Official Claude / FCC Proxy / Local Ollama / Deterministic), non-sensitive AI memory, and desktop alerts.
           </p>
         </div>
-        <StatusBadge
-          label={settings?.capital_configured ? "CAPITAL CONFIGURED" : "CAPITAL UNCONFIGURED"}
-          tone={settings?.capital_configured ? "bull" : "warn"}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge
+            label={settings?.capital_configured ? "CAPITAL CONFIGURED" : "CAPITAL UNCONFIGURED"}
+            tone={settings?.capital_configured ? "bull" : "warn"}
+          />
+          <StatusBadge
+            label={aiStatus?.connection_status === "LIVE" ? `AI: ${aiStatus.active_provider.toUpperCase()} LIVE` : "AI: FALLBACK / CHECK"}
+            tone={aiStatus?.connection_status === "LIVE" ? "bull" : "warn"}
+          />
+        </div>
       </div>
 
+      {/* SECTION 1: ARTHADESK AI PROVIDER & ASSISTANT SETTINGS */}
+      <Card className="p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-emerald-500" />
+            <div>
+              <h2 className="text-sm font-semibold">ArthaDesk AI Provider &amp; Safety Configuration</h2>
+              <p className="text-[11px] text-slate-500">
+                Active Status: <span className="font-mono text-slate-300">{aiStatus?.banner || "Loading..."}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadAi}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-mono text-slate-300 hover:bg-slate-800"
+            >
+              <RefreshCw className="h-3 w-3" /> Re-check Health
+            </button>
+          </div>
+        </div>
+
+        {/* Provider Health Cards */}
+        {aiStatus?.providers && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            {Object.entries(aiStatus.providers).map(([key, info]: [string, any]) => (
+              <div
+                key={key}
+                className={`rounded-xl border p-2.5 ${
+                  aiStatus.active_provider === key
+                    ? "border-emerald-500/50 bg-emerald-500/8"
+                    : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d121c]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-semibold text-[11px]">{info.label}</span>
+                  <StatusBadge
+                    label={info.status}
+                    tone={info.status === "LIVE" ? "bull" : info.status === "NOT_CONFIGURED" ? "neutral" : "warn"}
+                  />
+                </div>
+                <div className="mt-1 font-mono text-[10px] text-slate-400 truncate">
+                  Model: {info.model || "—"}
+                </div>
+                <div className="mt-0.5 text-[10px] text-slate-500 line-clamp-2">{info.detail}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <form onSubmit={saveAiSettings} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Active Primary AI Provider</label>
+            <select
+              value={aiForm.active_provider}
+              onChange={(e) => setAiForm({ ...aiForm, active_provider: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            >
+              <option value="anthropic">Anthropic Official Claude API (Requires API Key)</option>
+              <option value="fcc">Optional FCC / Anthropic-Compatible Proxy</option>
+              <option value="ollama">Local Ollama LLM (Private, Localhost)</option>
+              <option value="deterministic">Deterministic Grounded Fallback (Offline Safe)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">
+              Anthropic API Key ({aiStatus?.config?.anthropic_key_configured ? "ENCRYPTED KEY SAVED" : "NOT SET"})
+            </label>
+            <input
+              type="password"
+              autoComplete="off"
+              value={aiForm.anthropic_api_key}
+              onChange={(e) => setAiForm({ ...aiForm, anthropic_api_key: e.target.value })}
+              placeholder={aiStatus?.config?.anthropic_key_configured ? "Leave blank to keep stored key" : "sk-ant-..."}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Anthropic Model</label>
+            <input
+              type="text"
+              value={aiForm.anthropic_model}
+              onChange={(e) => setAiForm({ ...aiForm, anthropic_model: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Ollama Base URL</label>
+            <input
+              type="text"
+              value={aiForm.ollama_base_url}
+              onChange={(e) => setAiForm({ ...aiForm, ollama_base_url: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Local Ollama Model</label>
+            <input
+              type="text"
+              value={aiForm.ollama_model}
+              onChange={(e) => setAiForm({ ...aiForm, ollama_model: e.target.value })}
+              placeholder="qwen2.5:3b"
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">FCC Proxy Base URL (Optional)</label>
+            <input
+              type="text"
+              value={aiForm.fcc_base_url}
+              onChange={(e) => setAiForm({ ...aiForm, fcc_base_url: e.target.value })}
+              placeholder="http://127.0.0.1:8082"
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">
+              FCC Proxy Token ({aiStatus?.config?.fcc_key_configured ? "ENCRYPTED SAVED" : "OPTIONAL"})
+            </label>
+            <input
+              type="password"
+              autoComplete="off"
+              value={aiForm.fcc_api_key}
+              onChange={(e) => setAiForm({ ...aiForm, fcc_api_key: e.target.value })}
+              placeholder="Optional proxy token"
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Response Style</label>
+            <select
+              value={aiForm.response_style}
+              onChange={(e) => setAiForm({ ...aiForm, response_style: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            >
+              <option value="concise">Concise (Default)</option>
+              <option value="detailed">Detailed Research Breakdown</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Daily Token Budget</label>
+            <input
+              type="number"
+              min={5000}
+              step={5000}
+              value={aiForm.daily_token_budget}
+              onChange={(e) => setAiForm({ ...aiForm, daily_token_budget: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-5 pt-1">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiForm.web_research_enabled}
+                onChange={(e) => setAiForm({ ...aiForm, web_research_enabled: e.target.checked })}
+                className="accent-emerald-500"
+              />
+              <span>Enable Public Web Research (News / General Facts)</span>
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiForm.voice_enabled}
+                onChange={(e) => setAiForm({ ...aiForm, voice_enabled: e.target.checked })}
+                className="accent-emerald-500"
+              />
+              <span>Enable Browser Voice Input / Speech Output</span>
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiForm.memory_enabled}
+                onChange={(e) => setAiForm({ ...aiForm, memory_enabled: e.target.checked })}
+                className="accent-emerald-500"
+              />
+              <span>Enable Non-Sensitive Preference Memory</span>
+            </label>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+            <div className="text-[11px]">
+              {aiMsg && <span className="text-emerald-400">{aiMsg}</span>}
+              {aiErr && <span className="text-rose-400">{aiErr}</span>}
+              {!aiMsg && !aiErr && (
+                <span className="text-slate-500">
+                  <ShieldCheck className="inline h-3.5 w-3.5 mr-1 text-sky-400" />
+                  Secrets are Fernet-encrypted backend-only and never returned to the browser.
+                </span>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={savingAi}
+              className="rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {savingAi ? "Saving..." : "Save AI Configuration"}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* SECTION 2: AI MEMORY & NOTIFICATION PERMISSIONS */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Brain className="h-4 w-4 text-sky-400" />
+              <h2 className="text-sm font-semibold">ArthaDesk AI Memory (User-Controlled)</h2>
+            </div>
+            <StatusBadge label={`${memories.length} ITEMS`} tone="info" />
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Stores only non-sensitive trading preferences (never credentials or API keys). You can inspect or delete any memory item below.
+          </p>
+          <form onSubmit={addMemory} className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={newMemKey}
+              onChange={(e) => setNewMemKey(e.target.value)}
+              placeholder="Key (e.g. preferred_sectors)"
+              className="flex-1 min-w-[140px] rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-2.5 py-1.5 font-mono"
+            />
+            <input
+              type="text"
+              value={newMemVal}
+              onChange={(e) => setNewMemVal(e.target.value)}
+              placeholder="Value (e.g. Banking, Energy)"
+              className="flex-1 min-w-[160px] rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-2.5 py-1.5"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-500"
+            >
+              Add
+            </button>
+          </form>
+          {memMsg && <div className="text-[11px] text-amber-400">{memMsg}</div>}
+          <div className="space-y-1.5 max-h-48 overflow-y-auto">
+            {memories.length === 0 ? (
+              <div className="text-slate-500 py-2">No saved AI memory items yet.</div>
+            ) : (
+              memories.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 px-2.5 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-sky-400">{m.key}:</span>{" "}
+                    <span className="text-slate-200">{m.value}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeMemory(m.id)}
+                    aria-label={`Delete memory ${m.key}`}
+                    className="rounded p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-amber-400" />
+              <h2 className="text-sm font-semibold">Proactive Monitoring &amp; Desktop Notifications</h2>
+            </div>
+            <StatusBadge
+              label={`BROWSER: ${notifPerm.toUpperCase()}`}
+              tone={notifPerm === "granted" ? "bull" : "warn"}
+            />
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            The backend Proactive Monitor runs continuously while ArthaDesk is running on this machine, checking portfolio concentration, holding stop-loss levels, ML drift locks, and Groww token expiry.
+          </p>
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/8 p-2.5 text-[11px] text-amber-300">
+            <strong>Availability Disclosure:</strong> On a local PC/laptop, background monitoring pauses if the machine sleeps or shuts down. True 24/7 delivery requires an always-on host/server or configured Telegram/Email channel.
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={requestDesktopNotifications}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 font-semibold text-white hover:bg-emerald-500"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Enable &amp; Test Desktop Notification
+            </button>
+            {aiStatus?.proactive_monitor?.last_cycle_at && (
+              <span className="font-mono text-[10px] text-slate-500">
+                Last Scan: {formatIST(aiStatus.proactive_monitor.last_cycle_at)}
+              </span>
+            )}
+          </div>
+          {notifMsg && <div className="text-emerald-400 text-[11px]">{notifMsg}</div>}
+        </Card>
+      </div>
+
+      {/* SECTION 3: PERSONAL RISK CONTROLS (PRESERVED FROM v0.7.2) */}
       <Card className="p-4">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold">Personal Capital &amp; Risk Limits</h2>
+          <p className="text-[11px] text-slate-500">
+            Capital, preferences, and concentration limits remain unconfigured until you explicitly enter them. Risk limits are loss controls, not profit targets.
+          </p>
+        </div>
         <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
           {[
             { k: "total_trading_capital", label: "Total Trading Capital (₹)" },
@@ -161,7 +645,7 @@ export default function SettingsPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px] text-slate-400">
           <div>Brokerage: 0.1% (min ₹5, max ₹20)</div>
           <div>Intraday STT: 0.025% (Sell)</div>
-          <div>Delivery STT: 0.1% (Buy & Sell)</div>
+          <div>Delivery STT: 0.1% (Buy &amp; Sell)</div>
           <div>NSE Txn: 0.00297% · SEBI: 0.0001%</div>
           <div>Intraday Stamp: 0.003% (Buy)</div>
           <div>Delivery Stamp: 0.015% (Buy)</div>

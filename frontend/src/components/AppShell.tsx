@@ -37,6 +37,7 @@ import {
 import { apiFetch, formatIST } from "@/lib/api";
 import { DataMode, DataModeProvider, useDataMode } from "@/lib/dataMode";
 import { DataSourceBadge } from "@/components/ui";
+import { ArthaDeskAI } from "@/components/ArthaDeskAI";
 
 interface NavItem {
   href: string;
@@ -481,6 +482,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto min-w-0 overflow-x-hidden">{children}</main>
       </div>
+
+      {/* Permanent Floating ArthaDesk AI Assistant across all pages */}
+      <ArthaDeskAI />
     </div>
   );
 }
