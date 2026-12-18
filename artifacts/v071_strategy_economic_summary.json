@@ -1,0 +1,1500 @@
+{
+  "executed_at_ist": "2026-12-18T18:54:43.356955+05:30",
+  "dataset": "groww_historical_candles (5m, 25 NSE equities, 15 sessions)",
+  "symbols_in_panel": [
+    "ADANIENT",
+    "ADANIPORTS",
+    "APOLLOHOSP",
+    "ASIANPAINT",
+    "AXISBANK",
+    "BBOX",
+    "BHARTIARTL",
+    "CIPLA",
+    "DRREDDY",
+    "HCLTECH",
+    "HDFCBANK",
+    "ICICIBANK",
+    "INFY",
+    "ITC",
+    "JPL",
+    "KOTAKBANK",
+    "LT",
+    "MARUTI",
+    "RELIANCE",
+    "SBIN",
+    "SIEMENS",
+    "SUNPHARMA",
+    "TCS",
+    "TECHM",
+    "WIPRO"
+  ],
+  "total_strategies": 20,
+  "net_positive_at_5bps": 0,
+  "net_positive_at_10bps": 0,
+  "paper_forward_candidates": [],
+  "research_only": [],
+  "rejected": [
+    "bearish_orb_retest_short_v1",
+    "ema_bearish_trend_short_v1",
+    "ema_trend_v1",
+    "failed_bullish_breakout_short_v1",
+    "gap_and_go_long_v1",
+    "gap_down_continuation_short_v1",
+    "lh_ll_continuation_short_v1",
+    "momentum_breakdown_short_v1",
+    "momentum_continuation_long_v1",
+    "opening_gap_reversal_long_v1",
+    "orb_breakdown_short_v1",
+    "orb_breakout_v1",
+    "orb_retest_v1",
+    "pdh_breakout_long_v1",
+    "pdl_breakdown_short_v1",
+    "support_bounce_long_v1",
+    "support_breakdown_short_v1",
+    "volume_breakout_v1",
+    "vwap_pullback_v1",
+    "vwap_rejection_short_v1"
+  ],
+  "strategies": [
+    {
+      "strategy_code": "bearish_orb_retest_short_v1",
+      "name": "Bearish ORB Retest (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 156,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 23,
+      "win_rate_pct": 6.41,
+      "gross_pnl": -4456.76,
+      "fee_breakdown": {
+        "brokerage": 6123.87,
+        "stt": 919.61,
+        "exchange_txn": 218.64,
+        "sebi": 7.56,
+        "ipft": 7.56,
+        "stamp_duty": 110.46,
+        "gst": 1144.21,
+        "total_charges": 8531.91
+      },
+      "net_pnl": -12988.67,
+      "net_expectancy_inr": -83.26,
+      "profit_factor": 0.04,
+      "max_drawdown_inr": 12988.67,
+      "avg_holding_bars": 5.94,
+      "avg_mfe_inr": 35.5,
+      "avg_mae_inr": -60.46,
+      "leave_best_day_out_net": -12923.28,
+      "leave_best_symbol_out_net": -13110.26,
+      "bootstrap_ci": {
+        "n_trades": 156,
+        "n_sessions": 15,
+        "mean_net_pnl": -83.26,
+        "ci_95_low": -91.79,
+        "ci_95_high": -71.27,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -12988.67,
+          "pf": 0.04,
+          "expectancy": -83.26
+        },
+        "10bps": {
+          "net_pnl": -16668.76,
+          "pf": 0.02,
+          "expectancy": -106.85
+        },
+        "15bps": {
+          "net_pnl": -20349.01,
+          "pf": 0.01,
+          "expectancy": -130.44
+        },
+        "20bps": {
+          "net_pnl": -24029.22,
+          "pf": 0.01,
+          "expectancy": -154.03
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-12,988.67).",
+        "Profit factor 0.04 < 1.20 gate.",
+        "95% block-bootstrap CI [-91.79, -71.27] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-12,923.28 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-13,110.26 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "ema_bearish_trend_short_v1",
+      "name": "EMA 9/21 Bearish Trend (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 1619,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 9.64,
+      "gross_pnl": -40070.26,
+      "fee_breakdown": {
+        "brokerage": 63902.52,
+        "stt": 9580.27,
+        "exchange_txn": 2277.52,
+        "sebi": 78.71,
+        "ipft": 78.71,
+        "stamp_duty": 1150.9,
+        "gst": 11939.26,
+        "total_charges": 89007.89
+      },
+      "net_pnl": -129078.15,
+      "net_expectancy_inr": -79.73,
+      "profit_factor": 0.04,
+      "max_drawdown_inr": 129212.96,
+      "avg_holding_bars": 5.04,
+      "avg_mfe_inr": 38.81,
+      "avg_mae_inr": -61.81,
+      "leave_best_day_out_net": -127726.58,
+      "leave_best_symbol_out_net": -125895.85,
+      "bootstrap_ci": {
+        "n_trades": 1619,
+        "n_sessions": 15,
+        "mean_net_pnl": -79.73,
+        "ci_95_low": -85.23,
+        "ci_95_high": -75.78,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -129078.15,
+          "pf": 0.04,
+          "expectancy": -79.73
+        },
+        "10bps": {
+          "net_pnl": -167414.02,
+          "pf": 0.02,
+          "expectancy": -103.41
+        },
+        "15bps": {
+          "net_pnl": -205749.79,
+          "pf": 0.01,
+          "expectancy": -127.08
+        },
+        "20bps": {
+          "net_pnl": -244086.22,
+          "pf": 0.0,
+          "expectancy": -150.76
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-129,078.15).",
+        "Profit factor 0.04 < 1.20 gate.",
+        "95% block-bootstrap CI [-85.23, -75.78] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-127,726.58 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-125,895.85 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "ema_trend_v1",
+      "name": "EMA 9/21 Trend (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 3472,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 11.26,
+      "gross_pnl": -88583.91,
+      "fee_breakdown": {
+        "brokerage": 136718.77,
+        "stt": 20413.56,
+        "exchange_txn": 4852.63,
+        "sebi": 167.66,
+        "ipft": 167.66,
+        "stamp_duty": 2452.7,
+        "gst": 25540.0,
+        "total_charges": 190312.98
+      },
+      "net_pnl": -278896.89,
+      "net_expectancy_inr": -80.33,
+      "profit_factor": 0.07,
+      "max_drawdown_inr": 278896.89,
+      "avg_holding_bars": 4.97,
+      "avg_mfe_inr": 43.96,
+      "avg_mae_inr": -65.21,
+      "leave_best_day_out_net": -275285.35,
+      "leave_best_symbol_out_net": -271075.42,
+      "bootstrap_ci": {
+        "n_trades": 3472,
+        "n_sessions": 15,
+        "mean_net_pnl": -80.33,
+        "ci_95_low": -83.1,
+        "ci_95_high": -77.7,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -278896.89,
+          "pf": 0.07,
+          "expectancy": -80.33
+        },
+        "10bps": {
+          "net_pnl": -360585.85,
+          "pf": 0.03,
+          "expectancy": -103.86
+        },
+        "15bps": {
+          "net_pnl": -442273.63,
+          "pf": 0.02,
+          "expectancy": -127.38
+        },
+        "20bps": {
+          "net_pnl": -523962.59,
+          "pf": 0.01,
+          "expectancy": -150.91
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-278,896.89).",
+        "Profit factor 0.07 < 1.20 gate.",
+        "95% block-bootstrap CI [-83.1, -77.7] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-275,285.35 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-271,075.42 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "failed_bullish_breakout_short_v1",
+      "name": "Failed Bullish Breakout (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 224,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 11.16,
+      "gross_pnl": -6213.29,
+      "fee_breakdown": {
+        "brokerage": 8806.7,
+        "stt": 1309.39,
+        "exchange_txn": 311.29,
+        "sebi": 10.73,
+        "ipft": 10.73,
+        "stamp_duty": 157.36,
+        "gst": 1644.91,
+        "total_charges": 12251.11
+      },
+      "net_pnl": -18464.4,
+      "net_expectancy_inr": -82.43,
+      "profit_factor": 0.08,
+      "max_drawdown_inr": 18464.4,
+      "avg_holding_bars": 5.85,
+      "avg_mfe_inr": 42.16,
+      "avg_mae_inr": -66.99,
+      "leave_best_day_out_net": -18083.35,
+      "leave_best_symbol_out_net": -18320.03,
+      "bootstrap_ci": {
+        "n_trades": 224,
+        "n_sessions": 15,
+        "mean_net_pnl": -82.43,
+        "ci_95_low": -97.02,
+        "ci_95_high": -67.82,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -18464.4,
+          "pf": 0.08,
+          "expectancy": -82.43
+        },
+        "10bps": {
+          "net_pnl": -23704.18,
+          "pf": 0.04,
+          "expectancy": -105.82
+        },
+        "15bps": {
+          "net_pnl": -28944.1,
+          "pf": 0.03,
+          "expectancy": -129.21
+        },
+        "20bps": {
+          "net_pnl": -34184.12,
+          "pf": 0.02,
+          "expectancy": -152.61
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-18,464.40).",
+        "Profit factor 0.08 < 1.20 gate.",
+        "95% block-bootstrap CI [-97.02, -67.82] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-18,083.35 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-18,320.03 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "gap_and_go_long_v1",
+      "name": "Gap and Go (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 105,
+      "distinct_sessions_traded": 11,
+      "distinct_symbols_traded": 17,
+      "win_rate_pct": 22.86,
+      "gross_pnl": -1975.89,
+      "fee_breakdown": {
+        "brokerage": 4194.84,
+        "stt": 628.1,
+        "exchange_txn": 149.25,
+        "sebi": 5.13,
+        "ipft": 5.13,
+        "stamp_duty": 75.43,
+        "gst": 783.72,
+        "total_charges": 5841.6
+      },
+      "net_pnl": -7817.49,
+      "net_expectancy_inr": -74.45,
+      "profit_factor": 0.24,
+      "max_drawdown_inr": 7817.49,
+      "avg_holding_bars": 4.62,
+      "avg_mfe_inr": 81.76,
+      "avg_mae_inr": -92.21,
+      "leave_best_day_out_net": -7881.8,
+      "leave_best_symbol_out_net": -7712.93,
+      "bootstrap_ci": {
+        "n_trades": 105,
+        "n_sessions": 11,
+        "mean_net_pnl": -74.45,
+        "ci_95_low": -90.46,
+        "ci_95_high": -56.0,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -7817.49,
+          "pf": 0.24,
+          "expectancy": -74.45
+        },
+        "10bps": {
+          "net_pnl": -10330.4,
+          "pf": 0.16,
+          "expectancy": -98.38
+        },
+        "15bps": {
+          "net_pnl": -12843.47,
+          "pf": 0.11,
+          "expectancy": -122.32
+        },
+        "20bps": {
+          "net_pnl": -15356.54,
+          "pf": 0.08,
+          "expectancy": -146.25
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-7,817.49).",
+        "Profit factor 0.24 < 1.20 gate.",
+        "95% block-bootstrap CI [-90.46, -56.0] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-7,881.80 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-7,712.93 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "gap_down_continuation_short_v1",
+      "name": "Gap-Down Continuation (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 74,
+      "distinct_sessions_traded": 10,
+      "distinct_symbols_traded": 16,
+      "win_rate_pct": 14.86,
+      "gross_pnl": -1594.65,
+      "fee_breakdown": {
+        "brokerage": 2960.0,
+        "stt": 446.93,
+        "exchange_txn": 106.22,
+        "sebi": 3.65,
+        "ipft": 3.65,
+        "stamp_duty": 53.65,
+        "gst": 553.12,
+        "total_charges": 4127.22
+      },
+      "net_pnl": -5721.87,
+      "net_expectancy_inr": -77.32,
+      "profit_factor": 0.09,
+      "max_drawdown_inr": 5721.87,
+      "avg_holding_bars": 5.14,
+      "avg_mfe_inr": 47.05,
+      "avg_mae_inr": -63.0,
+      "leave_best_day_out_net": -5719.3,
+      "leave_best_symbol_out_net": -5719.3,
+      "bootstrap_ci": {
+        "n_trades": 74,
+        "n_sessions": 10,
+        "mean_net_pnl": -77.32,
+        "ci_95_low": -98.28,
+        "ci_95_high": -62.52,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -5721.87,
+          "pf": 0.09,
+          "expectancy": -77.32
+        },
+        "10bps": {
+          "net_pnl": -7510.17,
+          "pf": 0.05,
+          "expectancy": -101.49
+        },
+        "15bps": {
+          "net_pnl": -9298.5,
+          "pf": 0.03,
+          "expectancy": -125.66
+        },
+        "20bps": {
+          "net_pnl": -11086.88,
+          "pf": 0.02,
+          "expectancy": -149.82
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-5,721.87).",
+        "Profit factor 0.09 < 1.20 gate.",
+        "95% block-bootstrap CI [-98.28, -62.52] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-5,719.30 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-5,719.30 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "lh_ll_continuation_short_v1",
+      "name": "Lower-High / Lower-Low Continuation (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 1325,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 10.79,
+      "gross_pnl": -30826.74,
+      "fee_breakdown": {
+        "brokerage": 52190.59,
+        "stt": 7799.4,
+        "exchange_txn": 1853.87,
+        "sebi": 64.06,
+        "ipft": 64.06,
+        "stamp_duty": 937.0,
+        "gst": 9749.84,
+        "total_charges": 72658.82
+      },
+      "net_pnl": -103485.56,
+      "net_expectancy_inr": -78.1,
+      "profit_factor": 0.05,
+      "max_drawdown_inr": 103485.56,
+      "avg_holding_bars": 4.96,
+      "avg_mfe_inr": 40.86,
+      "avg_mae_inr": -61.09,
+      "leave_best_day_out_net": -101901.99,
+      "leave_best_symbol_out_net": -101242.07,
+      "bootstrap_ci": {
+        "n_trades": 1325,
+        "n_sessions": 15,
+        "mean_net_pnl": -78.1,
+        "ci_95_low": -83.38,
+        "ci_95_high": -73.86,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -103485.56,
+          "pf": 0.05,
+          "expectancy": -78.1
+        },
+        "10bps": {
+          "net_pnl": -134694.82,
+          "pf": 0.02,
+          "expectancy": -101.66
+        },
+        "15bps": {
+          "net_pnl": -165903.69,
+          "pf": 0.01,
+          "expectancy": -125.21
+        },
+        "20bps": {
+          "net_pnl": -197112.63,
+          "pf": 0.01,
+          "expectancy": -148.76
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-103,485.56).",
+        "Profit factor 0.05 < 1.20 gate.",
+        "95% block-bootstrap CI [-83.38, -73.86] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-101,901.99 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-101,242.07 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "momentum_breakdown_short_v1",
+      "name": "Momentum Breakdown (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 383,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 8.62,
+      "gross_pnl": -13042.52,
+      "fee_breakdown": {
+        "brokerage": 15043.45,
+        "stt": 2251.45,
+        "exchange_txn": 535.35,
+        "sebi": 18.45,
+        "ipft": 18.45,
+        "stamp_duty": 270.63,
+        "gst": 2810.47,
+        "total_charges": 20948.25
+      },
+      "net_pnl": -33990.77,
+      "net_expectancy_inr": -88.75,
+      "profit_factor": 0.03,
+      "max_drawdown_inr": 33990.77,
+      "avg_holding_bars": 5.37,
+      "avg_mfe_inr": 36.3,
+      "avg_mae_inr": -68.23,
+      "leave_best_day_out_net": -32624.29,
+      "leave_best_symbol_out_net": -33439.05,
+      "bootstrap_ci": {
+        "n_trades": 383,
+        "n_sessions": 15,
+        "mean_net_pnl": -88.75,
+        "ci_95_low": -97.2,
+        "ci_95_high": -81.94,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -33990.77,
+          "pf": 0.03,
+          "expectancy": -88.75
+        },
+        "10bps": {
+          "net_pnl": -43002.08,
+          "pf": 0.01,
+          "expectancy": -112.28
+        },
+        "15bps": {
+          "net_pnl": -52013.18,
+          "pf": 0.0,
+          "expectancy": -135.8
+        },
+        "20bps": {
+          "net_pnl": -61024.77,
+          "pf": 0.0,
+          "expectancy": -159.33
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-33,990.77).",
+        "Profit factor 0.03 < 1.20 gate.",
+        "95% block-bootstrap CI [-97.2, -81.94] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-32,624.29 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-33,439.05 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "momentum_continuation_long_v1",
+      "name": "Momentum Continuation (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 410,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 16.83,
+      "gross_pnl": -9282.12,
+      "fee_breakdown": {
+        "brokerage": 16150.86,
+        "stt": 2396.2,
+        "exchange_txn": 569.57,
+        "sebi": 19.64,
+        "ipft": 19.64,
+        "stamp_duty": 287.85,
+        "gst": 3016.42,
+        "total_charges": 22460.18
+      },
+      "net_pnl": -31742.3,
+      "net_expectancy_inr": -77.42,
+      "profit_factor": 0.17,
+      "max_drawdown_inr": 31742.3,
+      "avg_holding_bars": 5.07,
+      "avg_mfe_inr": 59.32,
+      "avg_mae_inr": -77.84,
+      "leave_best_day_out_net": -30992.84,
+      "leave_best_symbol_out_net": -32049.35,
+      "bootstrap_ci": {
+        "n_trades": 410,
+        "n_sessions": 15,
+        "mean_net_pnl": -77.42,
+        "ci_95_low": -89.47,
+        "ci_95_high": -65.29,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -31742.3,
+          "pf": 0.17,
+          "expectancy": -77.42
+        },
+        "10bps": {
+          "net_pnl": -41330.41,
+          "pf": 0.11,
+          "expectancy": -100.81
+        },
+        "15bps": {
+          "net_pnl": -50918.65,
+          "pf": 0.08,
+          "expectancy": -124.19
+        },
+        "20bps": {
+          "net_pnl": -60507.07,
+          "pf": 0.05,
+          "expectancy": -147.58
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-31,742.30).",
+        "Profit factor 0.17 < 1.20 gate.",
+        "95% block-bootstrap CI [-89.47, -65.29] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-30,992.84 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-32,049.35 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "opening_gap_reversal_long_v1",
+      "name": "Opening Gap Reversal (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 40,
+      "distinct_sessions_traded": 8,
+      "distinct_symbols_traded": 15,
+      "win_rate_pct": 15.0,
+      "gross_pnl": -1182.62,
+      "fee_breakdown": {
+        "brokerage": 1587.19,
+        "stt": 241.68,
+        "exchange_txn": 57.48,
+        "sebi": 1.98,
+        "ipft": 1.98,
+        "stamp_duty": 29.05,
+        "gst": 296.73,
+        "total_charges": 2216.09
+      },
+      "net_pnl": -3398.71,
+      "net_expectancy_inr": -84.97,
+      "profit_factor": 0.08,
+      "max_drawdown_inr": 3481.86,
+      "avg_holding_bars": 5.3,
+      "avg_mfe_inr": 58.86,
+      "avg_mae_inr": -72.18,
+      "leave_best_day_out_net": -3433.01,
+      "leave_best_symbol_out_net": -3481.86,
+      "bootstrap_ci": {
+        "n_trades": 40,
+        "n_sessions": 8,
+        "mean_net_pnl": -84.97,
+        "ci_95_low": -114.22,
+        "ci_95_high": -51.93,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -3398.71,
+          "pf": 0.08,
+          "expectancy": -84.97
+        },
+        "10bps": {
+          "net_pnl": -4365.97,
+          "pf": 0.04,
+          "expectancy": -109.15
+        },
+        "15bps": {
+          "net_pnl": -5333.18,
+          "pf": 0.01,
+          "expectancy": -133.33
+        },
+        "20bps": {
+          "net_pnl": -6300.48,
+          "pf": 0.0,
+          "expectancy": -157.51
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-3,398.71).",
+        "Profit factor 0.08 < 1.20 gate.",
+        "95% block-bootstrap CI [-114.22, -51.93] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-3,433.01 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-3,481.86 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "orb_breakdown_short_v1",
+      "name": "15m ORB Breakdown (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 461,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 7.38,
+      "gross_pnl": -12154.85,
+      "fee_breakdown": {
+        "brokerage": 18242.03,
+        "stt": 2745.71,
+        "exchange_txn": 652.76,
+        "sebi": 22.47,
+        "ipft": 22.47,
+        "stamp_duty": 329.91,
+        "gst": 3408.73,
+        "total_charges": 25424.08
+      },
+      "net_pnl": -37578.93,
+      "net_expectancy_inr": -81.52,
+      "profit_factor": 0.04,
+      "max_drawdown_inr": 37603.51,
+      "avg_holding_bars": 5.93,
+      "avg_mfe_inr": 38.43,
+      "avg_mae_inr": -62.73,
+      "leave_best_day_out_net": -37462.67,
+      "leave_best_symbol_out_net": -37094.73,
+      "bootstrap_ci": {
+        "n_trades": 461,
+        "n_sessions": 15,
+        "mean_net_pnl": -81.52,
+        "ci_95_low": -88.3,
+        "ci_95_high": -74.55,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -37578.93,
+          "pf": 0.04,
+          "expectancy": -81.52
+        },
+        "10bps": {
+          "net_pnl": -48566.59,
+          "pf": 0.02,
+          "expectancy": -105.35
+        },
+        "15bps": {
+          "net_pnl": -59554.05,
+          "pf": 0.01,
+          "expectancy": -129.18
+        },
+        "20bps": {
+          "net_pnl": -70541.86,
+          "pf": 0.01,
+          "expectancy": -153.02
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-37,578.93).",
+        "Profit factor 0.04 < 1.20 gate.",
+        "95% block-bootstrap CI [-88.3, -74.55] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-37,462.67 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-37,094.73 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "orb_breakout_v1",
+      "name": "15m ORB Breakout (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 306,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 13.73,
+      "gross_pnl": -6693.92,
+      "fee_breakdown": {
+        "brokerage": 12051.29,
+        "stt": 1799.63,
+        "exchange_txn": 427.81,
+        "sebi": 14.77,
+        "ipft": 14.77,
+        "stamp_duty": 216.18,
+        "gst": 2251.35,
+        "total_charges": 16775.8
+      },
+      "net_pnl": -23469.72,
+      "net_expectancy_inr": -76.7,
+      "profit_factor": 0.14,
+      "max_drawdown_inr": 23517.51,
+      "avg_holding_bars": 5.83,
+      "avg_mfe_inr": 58.9,
+      "avg_mae_inr": -75.73,
+      "leave_best_day_out_net": -22854.87,
+      "leave_best_symbol_out_net": -23394.39,
+      "bootstrap_ci": {
+        "n_trades": 306,
+        "n_sessions": 15,
+        "mean_net_pnl": -76.7,
+        "ci_95_low": -87.28,
+        "ci_95_high": -65.29,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -23469.72,
+          "pf": 0.14,
+          "expectancy": -76.7
+        },
+        "10bps": {
+          "net_pnl": -30670.71,
+          "pf": 0.09,
+          "expectancy": -100.23
+        },
+        "15bps": {
+          "net_pnl": -37871.78,
+          "pf": 0.06,
+          "expectancy": -123.76
+        },
+        "20bps": {
+          "net_pnl": -45072.94,
+          "pf": 0.04,
+          "expectancy": -147.3
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-23,469.72).",
+        "Profit factor 0.14 < 1.20 gate.",
+        "95% block-bootstrap CI [-87.28, -65.29] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-22,854.87 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-23,394.39 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "orb_retest_v1",
+      "name": "15m ORB Retest (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 74,
+      "distinct_sessions_traded": 14,
+      "distinct_symbols_traded": 24,
+      "win_rate_pct": 20.27,
+      "gross_pnl": -2061.81,
+      "fee_breakdown": {
+        "brokerage": 2907.64,
+        "stt": 436.5,
+        "exchange_txn": 103.77,
+        "sebi": 3.57,
+        "ipft": 3.57,
+        "stamp_duty": 52.46,
+        "gst": 543.28,
+        "total_charges": 4050.79
+      },
+      "net_pnl": -6112.6,
+      "net_expectancy_inr": -82.6,
+      "profit_factor": 0.11,
+      "max_drawdown_inr": 6178.32,
+      "avg_holding_bars": 5.64,
+      "avg_mfe_inr": 67.28,
+      "avg_mae_inr": -81.83,
+      "leave_best_day_out_net": -5878.74,
+      "leave_best_symbol_out_net": -6118.23,
+      "bootstrap_ci": {
+        "n_trades": 74,
+        "n_sessions": 14,
+        "mean_net_pnl": -82.6,
+        "ci_95_low": -101.52,
+        "ci_95_high": -66.57,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -6112.6,
+          "pf": 0.11,
+          "expectancy": -82.6
+        },
+        "10bps": {
+          "net_pnl": -7859.35,
+          "pf": 0.06,
+          "expectancy": -106.21
+        },
+        "15bps": {
+          "net_pnl": -9606.2,
+          "pf": 0.03,
+          "expectancy": -129.81
+        },
+        "20bps": {
+          "net_pnl": -11353.02,
+          "pf": 0.02,
+          "expectancy": -153.42
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-6,112.60).",
+        "Profit factor 0.11 < 1.20 gate.",
+        "95% block-bootstrap CI [-101.52, -66.57] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-5,878.74 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-6,118.23 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "pdh_breakout_long_v1",
+      "name": "Previous-Day High Breakout (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 127,
+      "distinct_sessions_traded": 14,
+      "distinct_symbols_traded": 24,
+      "win_rate_pct": 10.24,
+      "gross_pnl": -4522.12,
+      "fee_breakdown": {
+        "brokerage": 5003.7,
+        "stt": 734.13,
+        "exchange_txn": 174.55,
+        "sebi": 6.05,
+        "ipft": 6.05,
+        "stamp_duty": 88.15,
+        "gst": 934.21,
+        "total_charges": 6946.84
+      },
+      "net_pnl": -11468.96,
+      "net_expectancy_inr": -90.31,
+      "profit_factor": 0.09,
+      "max_drawdown_inr": 11468.96,
+      "avg_holding_bars": 4.47,
+      "avg_mfe_inr": 48.69,
+      "avg_mae_inr": -79.07,
+      "leave_best_day_out_net": -11477.96,
+      "leave_best_symbol_out_net": -11453.9,
+      "bootstrap_ci": {
+        "n_trades": 127,
+        "n_sessions": 14,
+        "mean_net_pnl": -90.31,
+        "ci_95_low": -105.57,
+        "ci_95_high": -74.56,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -11468.96,
+          "pf": 0.09,
+          "expectancy": -90.31
+        },
+        "10bps": {
+          "net_pnl": -14407.44,
+          "pf": 0.05,
+          "expectancy": -113.44
+        },
+        "15bps": {
+          "net_pnl": -17345.94,
+          "pf": 0.03,
+          "expectancy": -136.58
+        },
+        "20bps": {
+          "net_pnl": -20284.44,
+          "pf": 0.02,
+          "expectancy": -159.72
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-11,468.96).",
+        "Profit factor 0.09 < 1.20 gate.",
+        "95% block-bootstrap CI [-105.57, -74.56] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-11,477.96 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-11,453.90 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "pdl_breakdown_short_v1",
+      "name": "Previous-Day Low Breakdown (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 332,
+      "distinct_sessions_traded": 14,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 11.75,
+      "gross_pnl": -6922.99,
+      "fee_breakdown": {
+        "brokerage": 13173.55,
+        "stt": 1984.72,
+        "exchange_txn": 471.77,
+        "sebi": 16.29,
+        "ipft": 16.29,
+        "stamp_duty": 238.36,
+        "gst": 2461.79,
+        "total_charges": 18362.77
+      },
+      "net_pnl": -25285.76,
+      "net_expectancy_inr": -76.16,
+      "profit_factor": 0.08,
+      "max_drawdown_inr": 25285.76,
+      "avg_holding_bars": 5.33,
+      "avg_mfe_inr": 44.29,
+      "avg_mae_inr": -64.22,
+      "leave_best_day_out_net": -24804.96,
+      "leave_best_symbol_out_net": -25836.44,
+      "bootstrap_ci": {
+        "n_trades": 332,
+        "n_sessions": 14,
+        "mean_net_pnl": -76.16,
+        "ci_95_low": -83.03,
+        "ci_95_high": -69.22,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -25285.76,
+          "pf": 0.08,
+          "expectancy": -76.16
+        },
+        "10bps": {
+          "net_pnl": -33227.18,
+          "pf": 0.04,
+          "expectancy": -100.08
+        },
+        "15bps": {
+          "net_pnl": -41168.53,
+          "pf": 0.02,
+          "expectancy": -124.0
+        },
+        "20bps": {
+          "net_pnl": -49109.96,
+          "pf": 0.01,
+          "expectancy": -147.92
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-25,285.76).",
+        "Profit factor 0.08 < 1.20 gate.",
+        "95% block-bootstrap CI [-83.03, -69.22] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-24,804.96 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-25,836.44 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "support_bounce_long_v1",
+      "name": "Support Bounce (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 2179,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 10.6,
+      "gross_pnl": -54394.49,
+      "fee_breakdown": {
+        "brokerage": 85673.42,
+        "stt": 12768.77,
+        "exchange_txn": 3035.25,
+        "sebi": 105.01,
+        "ipft": 105.01,
+        "stamp_duty": 1534.02,
+        "gst": 16003.49,
+        "total_charges": 119224.97
+      },
+      "net_pnl": -173619.46,
+      "net_expectancy_inr": -79.68,
+      "profit_factor": 0.06,
+      "max_drawdown_inr": 173672.35,
+      "avg_holding_bars": 5.26,
+      "avg_mfe_inr": 40.91,
+      "avg_mae_inr": -60.5,
+      "leave_best_day_out_net": -172207.54,
+      "leave_best_symbol_out_net": -168807.37,
+      "bootstrap_ci": {
+        "n_trades": 2179,
+        "n_sessions": 15,
+        "mean_net_pnl": -79.68,
+        "ci_95_low": -83.77,
+        "ci_95_high": -74.74,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -173619.46,
+          "pf": 0.06,
+          "expectancy": -79.68
+        },
+        "10bps": {
+          "net_pnl": -224716.32,
+          "pf": 0.03,
+          "expectancy": -103.13
+        },
+        "15bps": {
+          "net_pnl": -275812.85,
+          "pf": 0.01,
+          "expectancy": -126.58
+        },
+        "20bps": {
+          "net_pnl": -326909.66,
+          "pf": 0.01,
+          "expectancy": -150.03
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-173,619.46).",
+        "Profit factor 0.06 < 1.20 gate.",
+        "95% block-bootstrap CI [-83.77, -74.74] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-172,207.54 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-168,807.37 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "support_breakdown_short_v1",
+      "name": "Support Breakdown (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 346,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 5.2,
+      "gross_pnl": -10337.62,
+      "fee_breakdown": {
+        "brokerage": 13552.56,
+        "stt": 2023.55,
+        "exchange_txn": 481.12,
+        "sebi": 16.62,
+        "ipft": 16.62,
+        "stamp_duty": 243.19,
+        "gst": 2531.71,
+        "total_charges": 18865.37
+      },
+      "net_pnl": -29202.99,
+      "net_expectancy_inr": -84.4,
+      "profit_factor": 0.02,
+      "max_drawdown_inr": 29202.99,
+      "avg_holding_bars": 4.36,
+      "avg_mfe_inr": 34.82,
+      "avg_mae_inr": -64.06,
+      "leave_best_day_out_net": -28733.13,
+      "leave_best_symbol_out_net": -28882.58,
+      "bootstrap_ci": {
+        "n_trades": 346,
+        "n_sessions": 15,
+        "mean_net_pnl": -84.4,
+        "ci_95_low": -94.41,
+        "ci_95_high": -75.56,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -29202.99,
+          "pf": 0.02,
+          "expectancy": -84.4
+        },
+        "10bps": {
+          "net_pnl": -37301.8,
+          "pf": 0.01,
+          "expectancy": -107.81
+        },
+        "15bps": {
+          "net_pnl": -45400.28,
+          "pf": 0.01,
+          "expectancy": -131.21
+        },
+        "20bps": {
+          "net_pnl": -53498.87,
+          "pf": 0.0,
+          "expectancy": -154.62
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-29,202.99).",
+        "Profit factor 0.02 < 1.20 gate.",
+        "95% block-bootstrap CI [-94.41, -75.56] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-28,733.13 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-28,882.58 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "volume_breakout_v1",
+      "name": "Volume Breakout (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 947,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 12.88,
+      "gross_pnl": -30602.96,
+      "fee_breakdown": {
+        "brokerage": 37179.67,
+        "stt": 5535.87,
+        "exchange_txn": 1316.32,
+        "sebi": 45.49,
+        "ipft": 45.49,
+        "stamp_duty": 665.43,
+        "gst": 6944.87,
+        "total_charges": 51733.14
+      },
+      "net_pnl": -82336.09,
+      "net_expectancy_inr": -86.94,
+      "profit_factor": 0.1,
+      "max_drawdown_inr": 82336.09,
+      "avg_holding_bars": 4.5,
+      "avg_mfe_inr": 54.83,
+      "avg_mae_inr": -82.46,
+      "leave_best_day_out_net": -80772.43,
+      "leave_best_symbol_out_net": -80122.6,
+      "bootstrap_ci": {
+        "n_trades": 947,
+        "n_sessions": 15,
+        "mean_net_pnl": -86.94,
+        "ci_95_low": -92.84,
+        "ci_95_high": -81.23,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -82336.09,
+          "pf": 0.1,
+          "expectancy": -86.94
+        },
+        "10bps": {
+          "net_pnl": -104492.85,
+          "pf": 0.06,
+          "expectancy": -110.34
+        },
+        "15bps": {
+          "net_pnl": -126649.43,
+          "pf": 0.04,
+          "expectancy": -133.74
+        },
+        "20bps": {
+          "net_pnl": -148806.3,
+          "pf": 0.03,
+          "expectancy": -157.13
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-82,336.09).",
+        "Profit factor 0.10 < 1.20 gate.",
+        "95% block-bootstrap CI [-92.84, -81.23] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-80,772.43 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-80,122.60 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "vwap_pullback_v1",
+      "name": "VWAP Pullback (Long)",
+      "direction": "LONG",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 1344,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 12.28,
+      "gross_pnl": -37316.49,
+      "fee_breakdown": {
+        "brokerage": 52694.61,
+        "stt": 7850.49,
+        "exchange_txn": 1866.42,
+        "sebi": 64.53,
+        "ipft": 64.53,
+        "stamp_duty": 943.43,
+        "gst": 9843.11,
+        "total_charges": 73327.12
+      },
+      "net_pnl": -110643.61,
+      "net_expectancy_inr": -82.32,
+      "profit_factor": 0.08,
+      "max_drawdown_inr": 110871.23,
+      "avg_holding_bars": 5.13,
+      "avg_mfe_inr": 47.33,
+      "avg_mae_inr": -72.99,
+      "leave_best_day_out_net": -109217.96,
+      "leave_best_symbol_out_net": -108354.28,
+      "bootstrap_ci": {
+        "n_trades": 1344,
+        "n_sessions": 15,
+        "mean_net_pnl": -82.32,
+        "ci_95_low": -87.03,
+        "ci_95_high": -77.23,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -110643.61,
+          "pf": 0.08,
+          "expectancy": -82.32
+        },
+        "10bps": {
+          "net_pnl": -142059.56,
+          "pf": 0.05,
+          "expectancy": -105.7
+        },
+        "15bps": {
+          "net_pnl": -173475.91,
+          "pf": 0.03,
+          "expectancy": -129.07
+        },
+        "20bps": {
+          "net_pnl": -204892.52,
+          "pf": 0.02,
+          "expectancy": -152.45
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-110,643.61).",
+        "Profit factor 0.08 < 1.20 gate.",
+        "95% block-bootstrap CI [-87.03, -77.23] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-109,217.96 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-108,354.28 <= 0)."
+      ]
+    },
+    {
+      "strategy_code": "vwap_rejection_short_v1",
+      "name": "VWAP Rejection (Short)",
+      "direction": "SHORT",
+      "code_status": "CODE VERIFIED",
+      "governance_status": "REJECTED",
+      "economic_status": "REJECTED",
+      "symbols_tested": 25,
+      "sessions_in_panel": 15,
+      "trades": 253,
+      "distinct_sessions_traded": 15,
+      "distinct_symbols_traded": 25,
+      "win_rate_pct": 11.86,
+      "gross_pnl": -7417.83,
+      "fee_breakdown": {
+        "brokerage": 9910.06,
+        "stt": 1484.26,
+        "exchange_txn": 352.95,
+        "sebi": 12.18,
+        "ipft": 12.18,
+        "stamp_duty": 178.32,
+        "gst": 1851.54,
+        "total_charges": 13801.49
+      },
+      "net_pnl": -21219.32,
+      "net_expectancy_inr": -83.87,
+      "profit_factor": 0.07,
+      "max_drawdown_inr": 21219.32,
+      "avg_holding_bars": 5.04,
+      "avg_mfe_inr": 39.08,
+      "avg_mae_inr": -69.62,
+      "leave_best_day_out_net": -20833.52,
+      "leave_best_symbol_out_net": -21729.8,
+      "bootstrap_ci": {
+        "n_trades": 253,
+        "n_sessions": 15,
+        "mean_net_pnl": -83.87,
+        "ci_95_low": -98.13,
+        "ci_95_high": -69.74,
+        "crosses_zero": true,
+        "method": "day_block_bootstrap_1000"
+      },
+      "slippage_stress": {
+        "5bps": {
+          "net_pnl": -21219.32,
+          "pf": 0.07,
+          "expectancy": -83.87
+        },
+        "10bps": {
+          "net_pnl": -27159.12,
+          "pf": 0.04,
+          "expectancy": -107.35
+        },
+        "15bps": {
+          "net_pnl": -33099.15,
+          "pf": 0.02,
+          "expectancy": -130.83
+        },
+        "20bps": {
+          "net_pnl": -39039.19,
+          "pf": 0.01,
+          "expectancy": -154.31
+        }
+      },
+      "unmet_gates": [
+        "Negative net P&L (\u20b9-21,219.32).",
+        "Profit factor 0.07 < 1.20 gate.",
+        "95% block-bootstrap CI [-98.13, -69.74] crosses zero.",
+        "Not robust to removing best trading day (leave-best-day-out net \u20b9-20,833.52 <= 0).",
+        "Not robust to removing best symbol (leave-best-symbol-out net \u20b9-21,729.80 <= 0)."
+      ]
+    }
+  ]
+}

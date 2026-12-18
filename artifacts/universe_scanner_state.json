@@ -1,0 +1,19 @@
+{
+  "total_full_cycles": 1,
+  "current_offset": 0,
+  "total_eligible_last_run": 4165,
+  "last_batch_at_ist": "2026-12-18T17:45:17.675560+05:30",
+  "last_full_cycle_started_at_ist": "2026-12-18T17:43:39.251816+05:30",
+  "last_full_cycle_completed_at_ist": "2026-12-18T17:45:17.675631+05:30",
+  "last_full_cycle_duration_sec": 98.43,
+  "last_cycle_batches": 84,
+  "last_cycle_succeeded": 3988,
+  "last_cycle_missing_from_provider": 177,
+  "last_cycle_failed_batches": 0,
+  "failed_symbols_retry_queue": [],
+  "last_deep_quote_at_ist": "2026-12-18T17:45:50.465440+05:30",
+  "last_deep_quote_succeeded": 55,
+  "last_candle_expand_at_ist": "2026-12-18T17:46:17.265007+05:30",
+  "last_candle_expand_symbols": 12,
+  "last_error": null
+}

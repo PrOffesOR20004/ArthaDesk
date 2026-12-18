@@ -1,0 +1,70 @@
+# .gitignore — ArthaDesk (Personal Indian Stock-Market & Quantitative Trading Intelligence Platform)
+# Updated for v0.7.2 Secure Backup & Rollback Checkpoint
+
+# Environment & Secrets (NEVER commit credentials, tokens, or private account data)
+.env
+.env.*
+!.env.example
+!.env.template
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account.json
+secrets/
+private/
+data/private/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+backend/.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Next.js
+node_modules/
+.next/
+frontend/.next/
+frontend/out/
+frontend/build/
+.turbo/
+npm-debug.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
+
+# Local databases, runtime dumps & temporary files
+# NOTE: Do NOT ignore genuine schema/migration .sql files!
+.pgdata/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.sql.gz
+*.log
+*.tmp
+logs/
+tmp/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
