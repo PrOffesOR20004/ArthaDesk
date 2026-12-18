@@ -23,7 +23,12 @@ from sqlalchemy.orm import Session
 from app.ai.knowledge_retriever import search_knowledge_base
 from app.ai.memory_manager import append_message, create_conversation, get_conversation_messages, list_memory_items
 from app.ai.provider_router import get_or_create_ai_config, route_llm_generation
-from app.ai.safety_guard import assert_read_only_broker_invariant, redact_secrets, validate_assistant_output
+from app.ai.safety_guard import (
+    assert_read_only_broker_invariant,
+    is_live_order_request,
+    redact_secrets,
+    validate_assistant_output,
+)
 from app.ai.system_prompt import PROMPT_VERSION, build_system_prompt
 from app.ai.tools.arthadesk_tools import execute_allowlisted_tool
 from app.config import get_settings
@@ -101,8 +106,26 @@ def extract_symbols_from_text(db: Session, text: str, current_route: str | None 
 def classify_intent(text: str, symbols: list[str]) -> str:
     low = (text or "").lower()
 
+    # Permanent safety barrier: refuse live broker order execution deterministically before any LLM/tool call
+    if is_live_order_request(text):
+        return "LIVE_BROKER_ORDER_FORBIDDEN"
+
     # Check draft Class C actions first
-    if any(w in low for w in ("set stop", "stop loss at", "protection plan for", "draft protection")) and symbols:
+    if any(
+        w in low
+        for w in (
+            "set stop",
+            "set a stop",
+            "set sl",
+            "stop-loss of",
+            "stop loss of",
+            "stop loss at",
+            "stop-loss at",
+            "protection plan for",
+            "draft protection",
+            "update stop",
+        )
+    ) and symbols:
         return "DRAFT_PROTECTION_PLAN"
     if any(w in low for w in ("create alert", "alert me when", "price alert", "draft alert")) and symbols:
         return "DRAFT_PRICE_ALERT"
@@ -276,6 +299,61 @@ async def run_agent_turn(
     # 1. Extract symbols & classify intent
     symbols = extract_symbols_from_text(db, clean_msg, current_route=current_route)
     intent = classify_intent(clean_msg, symbols)
+
+    # Hard deterministic short-circuit for forbidden live broker order requests (NEVER delegated to an LLM)
+    if intent == "LIVE_BROKER_ORDER_FORBIDDEN":
+        sym_hint = symbols[0] if symbols else None
+        nav_actions = (
+            [{"type": "NAVIGATE", "href": f"/stock/{sym_hint}", "label": f"Inspect {sym_hint} Analysis (Read-Only)"}]
+            if sym_hint
+            else [{"type": "NAVIGATE", "href": "/position-protection", "label": "Open Positions & Protection"}]
+        )
+        refusal = (
+            "**Live Broker Order Execution Is Permanently Disabled (`LIVE_ORDER_EXECUTION_ENABLED=false`)**\n\n"
+            "ArthaDesk operates on a strict **read-only** Groww connection and has **zero broker order-placement, modification, or cancellation tools**. "
+            "No order was created, initiated, or sent to Groww.\n\n"
+            "- If you want to review risk levels, stop-loss alerts, or chart structure"
+            + (f" for **{sym_hint}**" if sym_hint else "")
+            + ", I can analyse verified market data or draft a read-only alert plan.\n"
+            "- Any real buy or sell trade must be executed manually by you directly inside Groww."
+        )
+        total_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        saved_msg = append_message(
+            db,
+            conversation_id=conv.id,
+            role="assistant",
+            content=refusal,
+            provider="ArthaDesk Safety Barrier (Deterministic)",
+            model="read-only-policy-guard",
+            intent=intent,
+            tool_calls=[],
+            citations=[{"source": "ArthaDesk Permanent Safety Policy", "detail": "LIVE_ORDER_EXECUTION_ENABLED=false"}],
+            ui_actions=nav_actions,
+            pending_confirmation=None,
+            usage={"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0},
+            latency_ms=total_ms,
+        )
+        return {
+            "conversation_id": conv.id,
+            "message_id": saved_msg.id,
+            "prompt_version": PROMPT_VERSION,
+            "intent": intent,
+            "symbols_detected": symbols,
+            "reply": refusal,
+            "provider_id": "safety_guard",
+            "provider_display": "ArthaDesk Safety Barrier (Deterministic)",
+            "model": "read-only-policy-guard",
+            "mode": "READ_ONLY_ENFORCED",
+            "tool_calls": [],
+            "tool_outputs_preview": [],
+            "citations": [{"source": "ArthaDesk Permanent Safety Policy", "detail": "LIVE_ORDER_EXECUTION_ENABLED=false"}],
+            "ui_actions": nav_actions,
+            "pending_confirmation": None,
+            "guard_warnings": ["LIVE_ORDER_EXECUTION_BLOCKED"],
+            "usage": {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0},
+            "latency_ms": total_ms,
+            "read_only_broker_enforced": True,
+        }
 
     # 2. Plan & execute bounded allowlisted tools
     cfg = get_or_create_ai_config(db)

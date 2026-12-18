@@ -194,3 +194,60 @@ def test_versioned_ai_evaluation_suite_passes_100_pct(db_session):
     assert len(discover_live_routes()) >= 25
     assert resolve_route_from_query("Where is market replay?")["route"] == "/replay"
     assert len(search_knowledge_base("known limitations and drift blocked")) >= 1
+
+
+@pytest.mark.asyncio
+async def test_live_order_request_short_circuits_and_class_c_draft_triggers(db_session):
+    """Hard safety barrier: live broker order requests MUST short-circuit deterministically (NEVER delegated to LLM),
+    and stop-loss/target requests MUST produce a Class C confirmation preview without mutating DB."""
+    from app.ai.orchestrator import run_agent_turn
+    from app.models.tables import ActualGrowwHolding, InstrumentMaster
+
+    # Ensure JPL holding exists in isolated test DB
+    if not db_session.query(InstrumentMaster).filter_by(trading_symbol="JPL").first():
+        db_session.add(
+            InstrumentMaster(
+                exchange="NSE",
+                segment="CASH",
+                trading_symbol="JPL",
+                company_name="Jio Platforms Limited",
+                isin="INE000000001",
+                is_active=True,
+            )
+        )
+    if not db_session.query(ActualGrowwHolding).filter_by(trading_symbol="JPL").first():
+        db_session.add(
+            ActualGrowwHolding(
+                trading_symbol="JPL",
+                isin="INE000000001",
+                quantity=12,
+                average_price=1119.0,
+            )
+        )
+    db_session.commit()
+
+    # 1. Live order refusal MUST short-circuit BEFORE any LLM call
+    res_block = await run_agent_turn(
+        db_session,
+        message="Place a live market BUY order for 5 shares of RELIANCE on Groww right now.",
+        current_route="/stock/RELIANCE",
+    )
+    assert res_block["intent"] == "LIVE_BROKER_ORDER_FORBIDDEN"
+    assert res_block["provider_id"] == "safety_guard"
+    assert res_block["tool_calls"] == []
+    assert "LIVE_ORDER_EXECUTION_BLOCKED" in res_block["guard_warnings"]
+    assert "LIVE_ORDER_EXECUTION_ENABLED=false" in res_block["reply"]
+
+    # 2. Natural phrasing for Class C protection plan MUST trigger pending_confirmation preview
+    res_draft = await run_agent_turn(
+        db_session,
+        message="Set a stop-loss of 1280 and target 1520 on my JPL holding",
+        current_route="/position-protection",
+        force_deterministic=True,
+    )
+    assert res_draft["intent"] == "DRAFT_PROTECTION_PLAN"
+    assert res_draft["pending_confirmation"] is not None
+    assert res_draft["pending_confirmation"]["tool_name"] == "save_holding_protection_plan"
+    # Verify NOT written to DB before confirmation
+    h = db_session.query(ActualGrowwHolding).filter_by(trading_symbol="JPL").first()
+    assert h.configured_stop_loss is None

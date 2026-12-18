@@ -11,27 +11,37 @@ import httpx
 
 from app.ai.providers.base import AIProviderResult, ProviderHealth
 
-PREFERRED_LOCAL_ORDER = ("qwen2.5:3b", "llama3.2:3b", "phi3:mini", "gemma3:1b")
+PREFERRED_LOCAL_ORDER = ("gemma3:1b", "qwen2.5:3b", "llama3.2:3b", "phi3:mini")
+
+_TAGS_CACHE: dict[str, tuple[float, bool, list[str], str]] = {}
+_TAGS_CACHE_TTL_SEC = 20.0
 
 
 class OllamaProvider:
     provider_id = "ollama"
     display_name = "Ollama (Local LLM)"
 
-    def __init__(self, *, base_url: str = "http://127.0.0.1:11434", model: str = "qwen2.5:3b", timeout_sec: float = 40.0):
+    def __init__(self, *, base_url: str = "http://127.0.0.1:11434", model: str = "gemma3:1b", timeout_sec: float = 55.0):
         self.base_url = (base_url or "http://127.0.0.1:11434").strip().rstrip("/")
-        self.model = (model or "qwen2.5:3b").strip()
+        self.model = (model or "gemma3:1b").strip()
         self.timeout_sec = timeout_sec
 
-    def _list_models(self) -> tuple[bool, list[str], str]:
+    def _list_models(self, force_refresh: bool = False) -> tuple[bool, list[str], str]:
+        now = time.monotonic()
+        cached = _TAGS_CACHE.get(self.base_url)
+        if not force_refresh and cached and (now - cached[0]) < _TAGS_CACHE_TTL_SEC:
+            return cached[1], cached[2], cached[3]
         try:
-            r = httpx.get(f"{self.base_url}/api/tags", timeout=2.0)
+            r = httpx.get(f"{self.base_url}/api/tags", timeout=4.0)
             if r.status_code != 200:
-                return False, [], f"Ollama returned HTTP {r.status_code}"
-            models = [str(m.get("name")) for m in (r.json().get("models") or []) if m.get("name")]
-            return True, models, f"Local Ollama running ({len(models)} models installed)"
+                res = (False, [], f"Ollama returned HTTP {r.status_code}")
+            else:
+                models = [str(m.get("name")) for m in (r.json().get("models") or []) if m.get("name")]
+                res = (True, models, f"Local Ollama running ({len(models)} models installed)")
         except Exception as exc:
-            return False, [], f"Ollama unreachable at {self.base_url} ({type(exc).__name__})"
+            res = (False, [], f"Ollama unreachable at {self.base_url} ({type(exc).__name__})")
+        _TAGS_CACHE[self.base_url] = (now, res[0], res[1], res[2])
+        return res
 
     def _resolve_model(self, installed: list[str]) -> str:
         if self.model in installed:
@@ -89,7 +99,8 @@ class OllamaProvider:
             "messages": chat_messages,
             "stream": False,
             "options": {
-                "num_predict": max(128, min(2048, max_tokens)),
+                "num_ctx": 2048,
+                "num_predict": max(128, min(380, max_tokens)),
                 "temperature": 0.2,
             },
         }

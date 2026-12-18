@@ -48,20 +48,21 @@ export default function SettingsPage() {
         apiFetch("/api/v1/ai/memory"),
       ]);
       setAiStatus(st);
-      if (st?.config) {
+      const s = st?.provider?.settings;
+      if (s) {
         setAiForm((prev: any) => ({
           ...prev,
-          active_provider: st.config.active_provider || "ollama",
-          anthropic_model: st.config.anthropic_model || "claude-sonnet-4-20250514",
-          fcc_base_url: st.config.fcc_base_url || "",
-          fcc_model: st.config.fcc_model || "claude-sonnet-4-20250514",
-          ollama_base_url: st.config.ollama_base_url || "http://127.0.0.1:11434",
-          ollama_model: st.config.ollama_model || "qwen2.5:3b",
-          web_research_enabled: Boolean(st.config.web_research_enabled),
-          voice_enabled: Boolean(st.config.voice_enabled),
-          memory_enabled: Boolean(st.config.memory_enabled),
-          response_style: st.config.response_style || "concise",
-          daily_token_budget: st.config.daily_token_budget ?? 250000,
+          active_provider: s.preferred_provider || "auto",
+          anthropic_model: s.preferred_model || "claude-sonnet-4-20250514",
+          fcc_base_url: s.fcc_base_url || "",
+          fcc_model: s.fcc_model || "claude-sonnet-4-20250514",
+          ollama_base_url: s.ollama_base_url || "http://127.0.0.1:11434",
+          ollama_model: s.ollama_model || "gemma3:1b",
+          web_research_enabled: Boolean(s.web_search_enabled),
+          voice_enabled: Boolean(s.voice_enabled),
+          memory_enabled: Boolean(s.memory_enabled),
+          response_style: s.response_style || "balanced",
+          daily_token_budget: s.daily_token_budget ?? 200000,
           anthropic_api_key: "",
           fcc_api_key: "",
           tavily_api_key: "",
@@ -133,27 +134,26 @@ export default function SettingsPage() {
     setAiErr(null);
     try {
       const payload: Record<string, any> = {
-        active_provider: aiForm.active_provider,
-        anthropic_model: aiForm.anthropic_model,
-        fcc_base_url: aiForm.fcc_base_url,
-        fcc_model: aiForm.fcc_model,
+        preferred_provider: aiForm.active_provider,
+        preferred_model: aiForm.anthropic_model,
+        fcc_base_url: aiForm.fcc_base_url || null,
+        fcc_model: aiForm.fcc_model || null,
         ollama_base_url: aiForm.ollama_base_url,
         ollama_model: aiForm.ollama_model,
-        web_research_enabled: Boolean(aiForm.web_research_enabled),
+        web_search_enabled: Boolean(aiForm.web_research_enabled),
         voice_enabled: Boolean(aiForm.voice_enabled),
         memory_enabled: Boolean(aiForm.memory_enabled),
         response_style: aiForm.response_style,
-        daily_token_budget: Number(aiForm.daily_token_budget || 250000),
+        daily_token_budget: Number(aiForm.daily_token_budget || 200000),
       };
       if (aiForm.anthropic_api_key.trim()) payload.anthropic_api_key = aiForm.anthropic_api_key.trim();
       if (aiForm.fcc_api_key.trim()) payload.fcc_api_key = aiForm.fcc_api_key.trim();
-      if (aiForm.tavily_api_key.trim()) payload.tavily_api_key = aiForm.tavily_api_key.trim();
 
-      const updated = await apiFetch("/api/v1/ai/settings", {
+      await apiFetch("/api/v1/ai/settings", {
         method: "PUT",
         body: JSON.stringify(payload),
       });
-      setAiStatus(updated);
+      await loadAi();
       setAiForm((prev: any) => ({
         ...prev,
         anthropic_api_key: "",
@@ -233,8 +233,12 @@ export default function SettingsPage() {
             tone={settings?.capital_configured ? "bull" : "warn"}
           />
           <StatusBadge
-            label={aiStatus?.connection_status === "LIVE" ? `AI: ${aiStatus.active_provider.toUpperCase()} LIVE` : "AI: FALLBACK / CHECK"}
-            tone={aiStatus?.connection_status === "LIVE" ? "bull" : "warn"}
+            label={
+              aiStatus?.provider?.connection_status === "CONNECTED"
+                ? `AI: ${String(aiStatus.provider.active_provider_id || "").toUpperCase()} LIVE`
+                : "AI: FALLBACK / CHECK"
+            }
+            tone={aiStatus?.provider?.connection_status === "CONNECTED" ? "bull" : "warn"}
           />
         </div>
       </div>
@@ -247,7 +251,12 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-sm font-semibold">ArthaDesk AI Provider &amp; Safety Configuration</h2>
               <p className="text-[11px] text-slate-500">
-                Active Status: <span className="font-mono text-slate-300">{aiStatus?.banner || "Loading..."}</span>
+                Active Status:{" "}
+                <span className="font-mono text-slate-300">
+                  {aiStatus?.provider?.banner
+                    ? `${aiStatus.provider.banner.ai_provider} · ${aiStatus.provider.banner.model} · ${aiStatus.provider.banner.connection}`
+                    : "Loading..."}
+                </span>
               </p>
             </div>
           </div>
@@ -263,26 +272,26 @@ export default function SettingsPage() {
         </div>
 
         {/* Provider Health Cards */}
-        {aiStatus?.providers && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-            {Object.entries(aiStatus.providers).map(([key, info]: [string, any]) => (
+        {aiStatus?.provider?.providers && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            {Object.entries(aiStatus.provider.providers).map(([key, info]: [string, any]) => (
               <div
                 key={key}
                 className={`rounded-xl border p-2.5 ${
-                  aiStatus.active_provider === key
+                  aiStatus.provider.active_provider_id === key
                     ? "border-emerald-500/50 bg-emerald-500/8"
                     : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d121c]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-semibold text-[11px]">{info.label}</span>
+                  <span className="font-semibold text-[11px]">{info.display_name}</span>
                   <StatusBadge
-                    label={info.status}
-                    tone={info.status === "LIVE" ? "bull" : info.status === "NOT_CONFIGURED" ? "neutral" : "warn"}
+                    label={info.connection_status}
+                    tone={info.connection_status === "CONNECTED" ? "bull" : info.connection_status === "NOT_CONFIGURED" ? "neutral" : "warn"}
                   />
                 </div>
                 <div className="mt-1 font-mono text-[10px] text-slate-400 truncate">
-                  Model: {info.model || "—"}
+                  Model: {info.active_model || "—"}
                 </div>
                 <div className="mt-0.5 text-[10px] text-slate-500 line-clamp-2">{info.detail}</div>
               </div>
@@ -298,6 +307,7 @@ export default function SettingsPage() {
               onChange={(e) => setAiForm({ ...aiForm, active_provider: e.target.value })}
               className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
             >
+              <option value="auto">Auto (Official Claude → FCC Proxy → Local Ollama → Fallback)</option>
               <option value="anthropic">Anthropic Official Claude API (Requires API Key)</option>
               <option value="fcc">Optional FCC / Anthropic-Compatible Proxy</option>
               <option value="ollama">Local Ollama LLM (Private, Localhost)</option>
@@ -307,14 +317,14 @@ export default function SettingsPage() {
 
           <div>
             <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">
-              Anthropic API Key ({aiStatus?.config?.anthropic_key_configured ? "ENCRYPTED KEY SAVED" : "NOT SET"})
+              Anthropic API Key ({aiStatus?.provider?.settings?.anthropic_key_configured ? "ENCRYPTED KEY SAVED" : "NOT SET"})
             </label>
             <input
               type="password"
               autoComplete="off"
               value={aiForm.anthropic_api_key}
               onChange={(e) => setAiForm({ ...aiForm, anthropic_api_key: e.target.value })}
-              placeholder={aiStatus?.config?.anthropic_key_configured ? "Leave blank to keep stored key" : "sk-ant-..."}
+              placeholder={aiStatus?.provider?.settings?.anthropic_key_configured ? "Leave blank to keep stored key" : "sk-ant-..."}
               className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
             />
           </div>
@@ -363,7 +373,7 @@ export default function SettingsPage() {
 
           <div>
             <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">
-              FCC Proxy Token ({aiStatus?.config?.fcc_key_configured ? "ENCRYPTED SAVED" : "OPTIONAL"})
+              FCC Proxy Token ({aiStatus?.provider?.settings?.fcc_key_configured ? "ENCRYPTED SAVED" : "OPTIONAL"})
             </label>
             <input
               type="password"
@@ -540,9 +550,9 @@ export default function SettingsPage() {
               <CheckCircle2 className="h-3.5 w-3.5" />
               Enable &amp; Test Desktop Notification
             </button>
-            {aiStatus?.proactive_monitor?.last_cycle_at && (
+            {aiStatus?.proactive_monitor?.last_cycle_ist && (
               <span className="font-mono text-[10px] text-slate-500">
-                Last Scan: {formatIST(aiStatus.proactive_monitor.last_cycle_at)}
+                Last Scan: {formatIST(aiStatus.proactive_monitor.last_cycle_ist)}
               </span>
             )}
           </div>

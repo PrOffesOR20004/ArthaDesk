@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.7.4] - 2026-12-19 (Branch `feature/v0.7.4-ai-first`)
+### Added — AI-First Autonomous Personal Trading Assistant, Proactive Monitor, Voice Controls, 3-Domain Position Protection & Pre-Market Separation
+- **Permanent Read-Only Broker Hardening (`LIVE_ORDER_EXECUTION_ENABLED=false`):** Added pre-LLM deterministic short-circuit (`is_live_order_request` in `backend/app/ai/safety_guard.py` & `orchestrator.py`) refusing any live broker order request in `15.4 ms` with `0` tool/LLM/broker calls; enforced `0` broker order-write tools across the `14`-tool registry (`FORBIDDEN_TOOL_NAMES` hard denylist).
+- **Modular Agentic AI Backend (`backend/app/ai/`, `backend/app/api/ai_assistant.py`, Migration `b8e4c2a9d107`):**
+  - Added 7 reversible additive PostgreSQL tables (`ai_conversations`, `ai_messages`, `ai_memory_items`, `ai_provider_configs`, `ai_tool_audit_logs`, `proactive_insights`, `web_push_subscriptions`).
+  - Built bounded orchestrator (`max_iterations <= 4`), 14 allowlisted typed tools (Class A read-only, Class B safe UI navigation over `31` dynamically discovered routes, Class C explicit-confirmation drafts), internal versioned RAG retriever, non-sensitive user memory store with credential rejection, and Fernet-encrypted multi-provider router (`Anthropic Official Claude`, optional `FCC Proxy`, live `Ollama (Local LLM)` with 20s health TTL cache, and `Deterministic Grounded Fallback`).
+  - Added supervised single-loop `ProactiveMonitorWorker` (`60s` cycle) monitoring portfolio concentration (`JPL 59.72%`, `RELIANCE 40.28%`), missing holding stop-loss plans, stop-crossed/approaching/target-reached levels, `AlertRule`s, ML `DRIFT_BLOCKED` status, and Groww token health, broadcasting live `PROACTIVE_INSIGHT` WebSocket events and isolated `is_simulated=true` test scenarios.
+  - Added versioned 12-case automated AI evaluation suite (`GET /api/v1/ai/eval/run` -> `12/12 PASS`).
+- **Global Floating ArthaDesk AI UI, Voice & Settings (`frontend/src/components/ArthaDeskAI.tsx`, `AppShell.tsx`, `frontend/public/sw.js`, `settings/page.tsx`):**
+  - Mounted persistent floating ArthaDesk AI assistant across all pages (compact / expanded / fullscreen / minimized, `Ctrl+K` shortcut, unread proactive insights badge, clickable UI navigation actions, Class C confirmation preview cards, persistent history).
+  - Implemented explicit-click Web Speech API STT (`en-IN`/`en-US`/`hi-IN`, animated waveform, editable transcript, graceful fallback notice) and SpeechSynthesis TTS (Play/Stop/Mute/Auto-read/Speed `0.9x/1.0x/1.25x`).
+  - Added Service Worker (`sw.js`) for Desktop Notifications & click-to-navigate, plus AI Provider/Memory/Notification settings in `/settings`.
+- **Dashboard AI Strip, 3-Domain Position Protection & Pre-Market Separation:**
+  - Added AI Daily Summary & Proactive Attention strip on `/dashboard`.
+  - Upgraded `/position-protection` (`GET /api/v1/ai/position-protection/unified`) to strictly separate **Actual Groww Holdings** (`JPL`, `RELIANCE` with inline Alert Stop-Loss/Target form), **Manual Actual Positions**, and **Paper Simulated Positions**.
+  - Upgraded `/pre-market` with explicit Previous-Session Reference vs Current Pre-Open Auction disclosure and `PREV_SESSION_CLOSE_ONLY` badge.
+- **Verification & Documentation:** `97 / 97` backend `pytest` passed (`16.43s`), `12 / 12` AI eval suite passed, `34 / 34` Next.js production pages built, `64 / 64` 4-viewport Chrome CDP checks (`0px` overflow, `64/64` AI launcher visible, `0` page errors), live Scenarios A–J verified against local `Ollama (gemma3:1b)` & deterministic fallback, and all **`17` `docs/V074_*.md`** reports authored. Live open-market canary remains honestly **`PENDING`** until Monday `2026-12-21 09:15 IST`.
+
 ## [0.7.2] - 2026-12-18
 ### Added & Hardened — Complete Platform Reliability, Canonical Coverage & Instrument Mapping, Full-Market Daily Plan, Market Replay Fix, ML 10-State Governance & Portfolio-Constrained Backtesting
 - **Permanent Read-Only Broker Safety (`LIVE_ORDER_EXECUTION_ENABLED=false`):** Replaced confusing `Live orders disabled (§53)` text in `AppShell.tsx` and `groww-connection/page.tsx` with explicit `READ-ONLY BROKER CONNECTION / REAL ORDER EXECUTION DISABLED` (verified `0` occurrences of `§53` across all `32` routes × `4` viewports).

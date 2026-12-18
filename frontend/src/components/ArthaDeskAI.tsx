@@ -192,7 +192,23 @@ export function ArthaDeskAI() {
       ]);
       if (st) setAiStatus(st);
       if (ins) {
-        setInsights(ins.items || []);
+        const rawList = ins.insights || ins.items || [];
+        setInsights(
+          rawList.map((x: any) => ({
+            id: x.id,
+            severity: x.priority || x.severity || "INFO",
+            category: x.category || "SYSTEM",
+            symbol: x.symbol || null,
+            title: x.title || "Proactive Insight",
+            summary: x.deterministic_summary || x.summary || "",
+            recommended_action: x.ai_explanation || x.recommended_action || null,
+            action_route: x.route_href || x.action_route || null,
+            is_read: Boolean(x.acknowledged ?? x.is_read),
+            is_acknowledged: Boolean(x.acknowledged ?? x.is_acknowledged),
+            is_simulated: Boolean(x.is_simulated),
+            created_at: x.created_at_ist || x.created_at || null,
+          }))
+        );
         setUnreadCount(Number(ins.unread_count || 0));
       }
     } catch {
@@ -203,7 +219,7 @@ export function ArthaDeskAI() {
   const fetchConversations = useCallback(async () => {
     try {
       const res = await apiFetch("/api/v1/ai/conversations?limit=25");
-      setConversations(res?.items || []);
+      setConversations(res?.conversations || res?.items || []);
     } catch {
       // ignore
     }
@@ -403,26 +419,40 @@ export function ArthaDeskAI() {
           message: text,
           conversation_id: conversationId,
           current_route: pathname,
-          current_symbol: currentSymbol,
-          data_mode: mode,
-          input_mode: inputMode,
+          mode,
         }),
       });
       if (res?.conversation_id) setConversationId(res.conversation_id);
       const replyId = `a-${Date.now()}`;
+      const rawNav = (res?.ui_actions || res?.navigation_actions || [])
+        .filter((a: any) => a && (a.href || a.route))
+        .map((a: any) => ({ route: a.href || a.route, label: a.label || a.href || a.route }));
+      const rawPending: PendingConfirmation[] = res?.pending_confirmation
+        ? [
+            {
+              tool: res.pending_confirmation.tool_name || res.pending_confirmation.tool,
+              summary:
+                res.pending_confirmation.preview?.summary ||
+                res.pending_confirmation.summary ||
+                "Confirm this read-only alert/plan change.",
+              preview: res.pending_confirmation.preview,
+              args: res.pending_confirmation.arguments || res.pending_confirmation.args || {},
+            },
+          ]
+        : res?.pending_confirmations || [];
       const assistantItem: ChatMessageItem = {
         id: replyId,
         role: "assistant",
         content: res?.reply || "No response received.",
-        provider: res?.provider,
+        provider: res?.provider_display || res?.provider_id || res?.provider,
         model: res?.model,
-        provider_banner: res?.provider_banner,
-        fallback_used: Boolean(res?.fallback_used),
+        provider_banner: res?.provider_display,
+        fallback_used: res?.provider_id === "deterministic",
         latency_ms: res?.latency_ms,
-        tools: res?.tools || [],
+        tools: res?.tool_calls || res?.tools || [],
         citations: res?.citations || [],
-        navigation_actions: res?.navigation_actions || [],
-        pending_confirmations: res?.pending_confirmations || [],
+        navigation_actions: rawNav,
+        pending_confirmations: rawPending,
         created_at: res?.generated_at || new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantItem]);
@@ -443,8 +473,8 @@ export function ArthaDeskAI() {
       const res = await apiFetch("/api/v1/ai/confirm-action", {
         method: "POST",
         body: JSON.stringify({
-          tool: pc.tool,
-          args: pc.args || {},
+          tool_name: pc.tool,
+          arguments: pc.args || {},
           conversation_id: conversationId,
         }),
       });
@@ -505,7 +535,7 @@ export function ArthaDeskAI() {
 
   const acknowledgeInsight = async (id: number) => {
     try {
-      await apiFetch(`/api/v1/ai/proactive/insights/${id}/acknowledge`, { method: "POST" });
+      await apiFetch(`/api/v1/ai/proactive/insights/${id}/ack`, { method: "POST" });
       setInsights((prev) =>
         prev.map((x) => (x.id === id ? { ...x, is_read: true, is_acknowledged: true } : x))
       );
@@ -518,15 +548,21 @@ export function ArthaDeskAI() {
   const runProactiveNow = async () => {
     setScanningProactive(true);
     try {
-      await apiFetch("/api/v1/ai/proactive/run-now", { method: "POST" });
+      await apiFetch("/api/v1/ai/proactive/run-cycle", { method: "POST" });
       await fetchStatusAndInsights();
     } finally {
       setScanningProactive(false);
     }
   };
 
-  const providerBanner = aiStatus?.banner || "Checking AI provider...";
-  const providerHealthy = Boolean(aiStatus?.configured && aiStatus?.connection_status === "LIVE");
+  const provObj = aiStatus?.provider;
+  const provBannerObj = provObj?.banner;
+  const providerBanner = provBannerObj
+    ? `${provBannerObj.ai_provider} · ${provBannerObj.model} · ${provBannerObj.connection}`
+    : "Checking AI provider...";
+  const providerHealthy = Boolean(
+    provObj && (provObj.connection_status === "CONNECTED" || provObj.connection_status === "LIVE")
+  );
 
   const panelClass =
     panelSize === "fullscreen"

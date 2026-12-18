@@ -33,11 +33,11 @@ export default function PositionProtectionCentrePage() {
       setUnified(uRes);
       setPaperData(pRes);
       const nextDrafts: Record<string, { stop_loss: string; target_price: string; notes: string }> = {};
-      for (const h of uRes?.actual_groww_holdings?.items || []) {
+      for (const h of uRes?.actual_groww_holdings || []) {
         nextDrafts[h.symbol] = {
-          stop_loss: h.stop_loss != null ? String(h.stop_loss) : "",
-          target_price: h.target_price != null ? String(h.target_price) : "",
-          notes: h.notes || "",
+          stop_loss: h.configured_stop_loss != null ? String(h.configured_stop_loss) : "",
+          target_price: h.configured_target != null ? String(h.configured_target) : "",
+          notes: h.original_thesis || "",
         };
       }
       setPlanDrafts(nextDrafts);
@@ -60,12 +60,12 @@ export default function PositionProtectionCentrePage() {
       const sl = draft.stop_loss.trim() === "" ? null : Number(draft.stop_loss);
       const tgt = draft.target_price.trim() === "" ? null : Number(draft.target_price);
       await apiFetch("/api/v1/ai/position-protection/holding", {
-        method: "PUT",
+        method: "POST",
         body: JSON.stringify({
           symbol,
           stop_loss: sl,
           target_price: tgt,
-          notes: draft.notes || "Saved via Positions & Protection Centre (Read-Only Alert Plan)",
+          thesis: draft.notes || "Saved via Positions & Protection Centre (Read-Only Alert Plan)",
         }),
       });
       setMsg(`Saved read-only Stop-Loss / Target alert plan for ${symbol}. Proactive Monitor will watch this level (no automatic Groww order will be placed).`);
@@ -126,10 +126,12 @@ export default function PositionProtectionCentrePage() {
     }
   };
 
-  const actualHoldings: any[] = unified?.actual_groww_holdings?.items || [];
-  const manualPositions: any[] = unified?.manual_actual_positions?.items || [];
+  const actualHoldings: any[] = Array.isArray(unified?.actual_groww_holdings) ? unified.actual_groww_holdings : [];
+  const manualPositions: any[] = Array.isArray(unified?.manual_open_positions) ? unified.manual_open_positions : [];
   const paperPositions: any[] = paperData?.positions || [];
-  const unprotectedCount = actualHoldings.filter((h) => h.protection_status === "UNPROTECTED").length;
+  const unprotectedCount = actualHoldings.filter(
+    (h) => h.monitoring_status === "PROTECTION_NOT_CONFIGURED" || h.configured_stop_loss == null
+  ).length;
   const totalPaperNet = paperPositions.reduce((acc, p) => acc + Number(p.net_unrealised_pnl || 0), 0);
 
   return (
@@ -205,6 +207,9 @@ export default function PositionProtectionCentrePage() {
           <div className="space-y-3">
             {actualHoldings.map((h) => {
               const draft = planDrafts[h.symbol] || { stop_loss: "", target_price: "", notes: "" };
+              const invVal = Number(h.average_entry || 0) * Number(h.quantity || 0);
+              const currVal = h.latest_price != null ? Number(h.latest_price) * Number(h.quantity || 0) : null;
+              const statusLabel = h.monitoring_status || (h.configured_stop_loss != null ? "MONITORING_ACTIVE" : "PROTECTION_NOT_CONFIGURED");
               return (
                 <Card key={`holding-${h.symbol}`} className="p-4 space-y-3 border-emerald-500/25">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
@@ -214,12 +219,21 @@ export default function PositionProtectionCentrePage() {
                       </Link>
                       <span className="text-xs text-slate-500">{h.company_name}</span>
                       <StatusBadge label={`ACTUAL GROWW · ${h.quantity} qty`} tone="bull" />
-                      <StatusBadge label={h.protection_status} tone={actionTone(h.protection_status)} />
+                      <StatusBadge
+                        label={statusLabel}
+                        tone={statusLabel === "MONITORING_ACTIVE" ? "bull" : statusLabel === "STOP_CROSSED" ? "bear" : "warn"}
+                      />
+                      {h.concentration_weight_mv_pct != null && (
+                        <StatusBadge
+                          label={`WT: ${h.concentration_weight_mv_pct}%`}
+                          tone={h.concentration_breached ? "bear" : "info"}
+                        />
+                      )}
                     </div>
                     <button
                       type="button"
                       onClick={() =>
-                        askAI(`Review my actual Groww holding ${h.symbol} (${h.quantity} shares, avg ₹${h.average_price}, LTP ₹${h.ltp ?? "N/A"}). What stop-loss/risk factors should I check?`)
+                        askAI(`Review my actual Groww holding ${h.symbol} (${h.quantity} shares, avg ₹${h.average_entry}, LTP ₹${h.latest_price ?? "N/A"}). What stop-loss/risk factors should I check?`)
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-400 hover:bg-sky-500/20"
                     >
@@ -230,32 +244,32 @@ export default function PositionProtectionCentrePage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-mono">
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">AVG COST / LTP</div>
-                      <div>{formatINR(h.average_price)} / {h.ltp != null ? formatINR(h.ltp) : "N/A"}</div>
+                      <div>{formatINR(h.average_entry)} / {h.latest_price != null ? formatINR(h.latest_price) : "N/A"}</div>
                     </div>
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">INVESTED VALUE</div>
-                      <div>{formatINR(h.invested_value)}</div>
+                      <div>{formatINR(invVal)}</div>
                     </div>
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">CURRENT VALUE</div>
-                      <div>{h.current_value != null ? formatINR(h.current_value) : "N/A"}</div>
+                      <div>{currVal != null ? formatINR(currVal) : "N/A"}</div>
                     </div>
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">UNREALISED P&amp;L</div>
-                      <div className={Number(h.unrealised_pnl || 0) >= 0 ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
-                        {h.unrealised_pnl != null ? `${formatINR(h.unrealised_pnl)} (${h.unrealised_pnl_pct}%)` : "N/A"}
+                      <div className={Number(h.current_pnl || 0) >= 0 ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
+                        {h.current_pnl != null ? `${formatINR(h.current_pnl)} (${h.pnl_pct ?? "—"}%)` : "N/A"}
                       </div>
                     </div>
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">ALERT STOP-LOSS</div>
-                      <div className={h.stop_loss != null ? "text-amber-400 font-bold" : "text-rose-400"}>
-                        {h.stop_loss != null ? formatINR(h.stop_loss) : "UNSET"}
+                      <div className={h.configured_stop_loss != null ? "text-amber-400 font-bold" : "text-rose-400"}>
+                        {h.configured_stop_loss != null ? formatINR(h.configured_stop_loss) : "UNSET"}
                       </div>
                     </div>
                     <div className="rounded bg-slate-100 dark:bg-[#131a27] p-2">
                       <div className="text-[10px] text-slate-500">ALERT TARGET</div>
                       <div className="text-sky-400 font-bold">
-                        {h.target_price != null ? formatINR(h.target_price) : "UNSET"}
+                        {h.configured_target != null ? formatINR(h.configured_target) : "UNSET"}
                       </div>
                     </div>
                   </div>

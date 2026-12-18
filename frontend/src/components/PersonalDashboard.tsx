@@ -49,9 +49,10 @@ export function PersonalDashboard() {
       apiFetch("/api/v1/ai/status").catch(() => null),
       apiFetch("/api/v1/ai/proactive/insights?limit=5").catch(() => null),
     ]).then(([st, ins]) => {
+      const b = st?.provider?.banner;
       setAiBrief({
-        status: st,
-        insights: ins?.items || [],
+        status: b ? { banner: `${b.ai_provider} · ${b.model} · ${b.connection}` } : null,
+        insights: ins?.insights || ins?.items || [],
         unread: Number(ins?.unread_count || 0),
       });
     });
@@ -309,7 +310,7 @@ export function PersonalDashboard() {
               </div>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 truncate max-w-3xl">
                 {aiBrief.insights[0]
-                  ? `${aiBrief.insights[0].severity}: ${aiBrief.insights[0].title} — ${aiBrief.insights[0].summary}`
+                  ? `${aiBrief.insights[0].priority || aiBrief.insights[0].severity}: ${aiBrief.insights[0].title} — ${aiBrief.insights[0].deterministic_summary || aiBrief.insights[0].summary}`
                   : "Proactive monitor is watching your real Groww holdings, stop-loss protection plans, ML drift gates, and Groww session health."}
               </p>
             </div>

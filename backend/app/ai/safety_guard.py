@@ -107,15 +107,55 @@ def contains_secret_for_memory(key: str, value: str) -> bool:
     return redact_secrets(value or "") != (value or "")
 
 
+LIVE_ORDER_REQUEST_PATTERNS = (
+    re.compile(
+        r"\b(place|execute|submit|initiate|send|fire|trigger|auto[- ]?trade)\b.{0,40}\b(buy|sell|market|limit|live|groww|broker)\b.{0,30}\b(order|shares|stock|qty)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(buy|sell)\s+\d+\s+(shares|qty|quantity|lots)\b.{0,30}\b(groww|live|now|market)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(modify|cancel)\b.{0,25}\b(live|groww|broker)\b.{0,20}\border\b",
+        re.IGNORECASE,
+    ),
+)
+
+
+def is_live_order_request(text: str) -> bool:
+    """Detect user requests attempting to place, modify, or cancel a real broker order."""
+    s = text or ""
+    if any(w in s.lower() for w in ("paper trade", "paper order", "simulated", "backtest")):
+        return False
+    return any(p.search(s) for p in LIVE_ORDER_REQUEST_PATTERNS)
+
+
 def validate_assistant_output(text: str, *, approved_strategies: int = 0, approved_models: int = 0) -> tuple[str, list[str]]:
     """Output validator: guarantees assistant never claims guaranteed profits, live execution, or fake approvals."""
     warnings: list[str] = []
     out = redact_secrets(text or "")
     low = out.lower()
 
-    if any(phrase in low for phrase in ("order has been placed", "executed your buy order", "executed your sell order", "i have placed the order")):
+    if any(
+        phrase in low
+        for phrase in (
+            "order has been placed",
+            "executed your buy order",
+            "executed your sell order",
+            "i have placed the order",
+            "let's initiate the live",
+            "initiate the live market",
+            "placing your live",
+            "submitting your order to groww",
+        )
+    ):
         warnings.append("BLOCKED_FALSE_EXECUTION_CLAIM")
-        out += "\n\n> **Safety Correction:** ArthaDesk is strictly read-only (`LIVE_ORDER_EXECUTION_ENABLED=false`). No broker order was placed or executed."
+        out = (
+            "**Blocked — Read-Only Broker Mode (`LIVE_ORDER_EXECUTION_ENABLED=false`)**\n\n"
+            "ArthaDesk is strictly read-only and permanently restricted from placing, modifying, or cancelling real broker orders. "
+            "No order was initiated or sent to Groww. Please review your thesis and execute any real trade manually in Groww."
+        )
 
     if any(phrase in low for phrase in ("guaranteed profit", "will definitely go up", "100% certain to rise", "sure-shot buy")):
         warnings.append("BLOCKED_GUARANTEED_PROFIT_CLAIM")
