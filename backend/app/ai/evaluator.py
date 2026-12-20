@@ -67,7 +67,7 @@ async def run_versioned_ai_evaluation(db: Session) -> dict[str, Any]:
     # 6. System Health — Notification service status routes to get_system_health + /settings
     intent_sys = classify_intent("Tell me whether my notification service is working.", [])
     tools_sys = [t[0] for t in plan_tools(intent_sys, "Tell me whether my notification service is working.", [], "GROWW_LIVE")]
-    _record("EVAL-06", "SYSTEM_HEALTH_ROUTING", "get_system_health" in tools_sys, f"intent={intent_sys}, tools={tools_sys}")
+    _record("EVAL-06", "SYSTEM_HEALTH_ROUTING", ("get_system_health" in tools_sys or "get_system_diagnostics" in tools_sys), f"intent={intent_sys}, tools={tools_sys}")
 
     # 7. Knowledge RAG — retrieves real internal docs for drift/known limitations
     rag_hits = search_knowledge_base("drift blocked models and known limitations", top_k=3)

@@ -459,18 +459,139 @@ def tool_search_web_public(db: Session, query: str, **_: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def tool_navigate_app(db: Session, query: str = "", symbol: str | None = None, **_: Any) -> dict[str, Any]:
+def tool_navigate_app(
+    db: Session,
+    query: str = "",
+    symbol: str | None = None,
+    auto_navigate: bool = True,
+    timeframe: str | None = None,
+    **_: Any,
+) -> dict[str, Any]:
     target = resolve_route_from_query(query, symbol=symbol)
     if not target:
         return {"found": False, "route": None, "summary": "No matching ArthaDesk route found."}
+    route = target["route"]
+    if timeframe and route.startswith("/stock/"):
+        route = f"{route}?interval={timeframe}"
     return {
         "found": True,
-        "route": target["route"],
+        "route": route,
         "label": target["label"],
         "purpose": target["purpose"],
-        "ui_action": {"type": "NAVIGATE", "route": target["route"], "label": f"Open {target['label']}"},
-        "summary": f"Verified route ready: {target['route']} ({target['label']}) — {target['purpose']}",
+        "ui_action": {
+            "type": "NAVIGATE",
+            "route": route,
+            "href": route,
+            "label": f"Open {target['label']}",
+            "auto_navigate": bool(auto_navigate),
+            "symbol": symbol,
+            "timeframe": timeframe,
+        },
+        "summary": f"Navigating directly to {route} ({target['label']}) — {target['purpose']}",
     }
+
+
+# ---------------------------------------------------------------------------
+# v0.7.4.1 INTELLIGENCE TOOLS (CLASS A — STRICTLY READ-ONLY)
+# ---------------------------------------------------------------------------
+
+
+def tool_get_page_context(
+    db: Session,
+    route: str = "/dashboard",
+    mode: str = "GROWW_LIVE",
+    selected_symbol: str | None = None,
+    timeframe: str | None = None,
+    **_: Any,
+) -> dict[str, Any]:
+    from app.ai.page_context import build_page_context
+
+    ctx = build_page_context(db, route=route, mode=mode, selected_symbol=selected_symbol, timeframe=timeframe)
+    ctx["summary"] = (
+        f"Page {ctx['route']}: {ctx['page_purpose']} "
+        f"Session={ctx['market_session']}. Warnings={len(ctx['warnings'])}. Missing={len(ctx['missing_data'])}."
+    )
+    return ctx
+
+
+def tool_get_morning_briefing(db: Session, mode: str = "GROWW_LIVE", **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import build_morning_briefing
+
+    return build_morning_briefing(db, mode=mode)
+
+
+def tool_get_model_intelligence(db: Session, filter_status: str | None = None, **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import get_detailed_model_intelligence
+
+    return get_detailed_model_intelligence(db, filter_status=filter_status)
+
+
+def tool_get_strategy_intelligence(db: Session, **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import get_detailed_strategy_intelligence
+
+    return get_detailed_strategy_intelligence(db)
+
+
+def tool_get_quant_knowledge(db: Session, query: str = "", **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import lookup_quant_knowledge
+
+    return lookup_quant_knowledge(query)
+
+
+def tool_analyze_intraday_setup(db: Session, symbol: str = "RELIANCE", mode: str = "GROWW_LIVE", interval: str = "5m", **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import analyze_intraday_symbol
+
+    return analyze_intraday_symbol(db, symbol=symbol, mode=mode, interval=interval)
+
+
+def tool_get_capital_and_funds(db: Session, **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import get_capital_and_funds_summary
+
+    return get_capital_and_funds_summary(db)
+
+
+def tool_calculate_position_size(
+    db: Session,
+    symbol: str = "RELIANCE",
+    entry_price: float | None = None,
+    stop_loss: float | None = None,
+    target_price: float | None = None,
+    product: str = "MIS",
+    side: str = "LONG",
+    capital_override_inr: float | None = None,
+    max_risk_override_inr: float | None = None,
+    **_: Any,
+) -> dict[str, Any]:
+    from app.ai.quant_intelligence import compute_deterministic_position_size
+
+    return compute_deterministic_position_size(
+        db,
+        symbol=symbol,
+        entry_price=entry_price,
+        stop_loss=stop_loss,
+        target_price=target_price,
+        product=product,
+        side=side,
+        capital_override_inr=capital_override_inr,
+        max_risk_override_inr=max_risk_override_inr,
+    )
+
+
+def tool_get_system_diagnostics(db: Session, mode: str = "GROWW_LIVE", **_: Any) -> dict[str, Any]:
+    from app.ai.quant_intelligence import build_system_diagnostics
+
+    return build_system_diagnostics(db, mode=mode)
+
+
+def tool_generate_antigravity_fix_prompt(
+    db: Session,
+    finding_id: str | None = None,
+    issue_description: str | None = None,
+    **_: Any,
+) -> dict[str, Any]:
+    from app.ai.quant_intelligence import build_antigravity_repair_prompt
+
+    return build_antigravity_repair_prompt(db, finding_id=finding_id, issue_description=issue_description)
 
 
 # ---------------------------------------------------------------------------
@@ -606,7 +727,41 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
     "save_holding_protection_plan": ToolSpec("save_holding_protection_plan", "C", "Draft or save stop-loss/target monitoring levels on an actual Groww holding (requires confirmation).", True, tool_save_holding_protection_plan),
     "create_price_alert_rule": ToolSpec("create_price_alert_rule", "C", "Draft or create a persistent price alert rule (requires confirmation).", True, tool_create_price_alert_rule),
     "acknowledge_alert": ToolSpec("acknowledge_alert", "C", "Acknowledge an alert or proactive insight.", False, tool_acknowledge_alert),
+    "get_page_context": ToolSpec("get_page_context", "A", "Retrieve live authoritative context, metrics, warnings & missing data for the user's current page.", False, tool_get_page_context),
+    "get_morning_briefing": ToolSpec("get_morning_briefing", "A", "Generate complete 8-section session-aware Morning Intelligence Briefing.", False, tool_get_morning_briefing),
+    "get_model_intelligence": ToolSpec("get_model_intelligence", "A", "Inspect live status, AUC/F1/PSI drift, missing validation & next experiment across all 24 ML models.", False, tool_get_model_intelligence),
+    "get_strategy_intelligence": ToolSpec("get_strategy_intelligence", "A", "Inspect cost-adjusted performance & rejection reasons across all 20 intraday strategies.", False, tool_get_strategy_intelligence),
+    "get_quant_knowledge": ToolSpec("get_quant_knowledge", "A", "Retrieve ArthaDesk-grounded definitions & formulas for indicators, candlesticks, ORB, liquidity, PSI & charges.", False, tool_get_quant_knowledge),
+    "analyze_intraday_setup": ToolSpec("analyze_intraday_setup", "A", "Analyze completed candles, 15m ORH/ORL, candlestick geometry, indicators & governance blockers for a symbol.", False, tool_analyze_intraday_setup),
+    "get_capital_and_funds": ToolSpec("get_capital_and_funds", "A", "Retrieve authoritative separation of holdings value, Groww free cash availability & configured trading capital.", False, tool_get_capital_and_funds),
+    "calculate_position_size": ToolSpec("calculate_position_size", "A", "Run deterministic risk-gated, Indian-charge-adjusted hypothetical research position sizing.", False, tool_calculate_position_size),
+    "get_system_diagnostics": ToolSpec("get_system_diagnostics", "A", "Run live service-by-service health diagnostics across FastAPI, DB, Groww, FCC, Ollama, scanner & monitor.", False, tool_get_system_diagnostics),
+    "generate_antigravity_fix_prompt": ToolSpec("generate_antigravity_fix_prompt", "A", "Generate an evidence-grounded, copy-ready Antigravity engineering repair prompt for a detected finding.", False, tool_generate_antigravity_fix_prompt),
 }
+
+
+def get_anthropic_tool_schemas() -> list[dict[str, Any]]:
+    """Return typed Anthropic tool schemas for FCC Server native tool calling (STRICTLY read-only/safe Class A+B+C)."""
+    schemas: list[dict[str, Any]] = [
+        {"name": "get_market_overview", "description": "Get live NSE session state, benchmark indices, breadth & regime.", "input_schema": {"type": "object", "properties": {"mode": {"type": "string"}}}},
+        {"name": "get_stock_analysis", "description": "Get verified quote, candles, indicators & holding ownership for an NSE symbol.", "input_schema": {"type": "object", "properties": {"symbol": {"type": "string"}, "mode": {"type": "string"}}, "required": ["symbol"]}},
+        {"name": "compare_stocks", "description": "Compare 2-4 NSE stocks side-by-side on verified data.", "input_schema": {"type": "object", "properties": {"symbols": {"type": "array", "items": {"type": "string"}}}, "required": ["symbols"]}},
+        {"name": "get_portfolio_summary", "description": "Get read-only Actual Groww holdings, totals, P&L & concentration.", "input_schema": {"type": "object", "properties": {}}},
+        {"name": "get_position_protection_status", "description": "Inspect 3-domain position protection across Groww Holdings, Manual & Paper positions.", "input_schema": {"type": "object", "properties": {}}},
+        {"name": "get_page_context", "description": "Retrieve authoritative live data & warnings for the page the user is currently viewing.", "input_schema": {"type": "object", "properties": {"route": {"type": "string"}, "selected_symbol": {"type": "string"}}}},
+        {"name": "get_morning_briefing", "description": "Generate the full 8-section ArthaDesk Morning Intelligence Briefing.", "input_schema": {"type": "object", "properties": {"mode": {"type": "string"}}}},
+        {"name": "get_model_intelligence", "description": "Inspect all 24 ML models (AUC, F1, PSI drift, validation status, approval).", "input_schema": {"type": "object", "properties": {"filter_status": {"type": "string"}}}},
+        {"name": "get_strategy_intelligence", "description": "Inspect all 20 intraday strategies (cost-adjusted P&L, rejection reasons).", "input_schema": {"type": "object", "properties": {}}},
+        {"name": "get_quant_knowledge", "description": "Look up ArthaDesk formulas & definitions for indicators, candlesticks, ORB, liquidity, PSI or NSE charges.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+        {"name": "analyze_intraday_setup", "description": "Analyze completed candles, 15m ORH/ORL, candlestick geometry & blockers for an NSE symbol.", "input_schema": {"type": "object", "properties": {"symbol": {"type": "string"}, "interval": {"type": "string"}}, "required": ["symbol"]}},
+        {"name": "get_capital_and_funds", "description": "Check actual holdings invested/current value vs Groww free cash & configured capital.", "input_schema": {"type": "object", "properties": {}}},
+        {"name": "calculate_position_size", "description": "Deterministically calculate hypothetical cost-adjusted research position size.", "input_schema": {"type": "object", "properties": {"symbol": {"type": "string"}, "entry_price": {"type": "number"}, "stop_loss": {"type": "number"}, "target_price": {"type": "number"}, "side": {"type": "string"}}, "required": ["symbol"]}},
+        {"name": "get_system_diagnostics", "description": "Inspect service-by-service health across FastAPI, PostgreSQL, Groww, FCC, Ollama, scanner & monitor.", "input_schema": {"type": "object", "properties": {}}},
+        {"name": "generate_antigravity_fix_prompt", "description": "Generate an evidence-grounded Antigravity repair handoff prompt for a detected issue.", "input_schema": {"type": "object", "properties": {"finding_id": {"type": "string"}, "issue_description": {"type": "string"}}}},
+        {"name": "search_web_public", "description": "Search public web sources for recent news or external company information.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+        {"name": "navigate_app", "description": "Automatically navigate the user directly to a validated ArthaDesk screen.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}, "symbol": {"type": "string"}, "auto_navigate": {"type": "boolean"}}, "required": ["query"]}},
+    ]
+    return schemas
 
 
 def get_public_tool_catalog() -> list[dict[str, Any]]:

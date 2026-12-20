@@ -54,14 +54,17 @@ class Settings(BaseSettings):
     # Hard guardrail: live order execution is strictly prohibited in initial release (Spec §53)
     live_order_execution_enabled: bool = Field(default=False)
 
-    # ArthaDesk v0.7.4 AI Provider & Research Configuration (backend-only; optional)
-    ai_preferred_provider: str = Field(default="auto")  # auto | anthropic | fcc | ollama | deterministic
+    # ArthaDesk v0.7.4.1 AI Provider & Research Configuration (FCC-first; backend-only; optional)
+    ai_preferred_provider: str = Field(default="fcc")  # fcc | auto | ollama | anthropic | deterministic
     anthropic_api_key: str = Field(default="")
     anthropic_base_url: str = Field(default="https://api.anthropic.com")
     anthropic_model: str = Field(default="claude-sonnet-4-20250514")
-    fcc_base_url: str = Field(default="")
+    fcc_base_url: str = Field(default="http://127.0.0.1:8082")
     fcc_api_key: str = Field(default="")
-    fcc_model: str = Field(default="")
+    fcc_model: str = Field(default="nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b")
+    fcc_fast_model: str = Field(default="claude-3-freecc-no-thinking/nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b")
+    fcc_secondary_model: str = Field(default="open_router/openrouter/free")
+    fcc_share_portfolio_context: bool = Field(default=True)
     ollama_base_url: str = Field(default="http://127.0.0.1:11434")
     ollama_model: str = Field(default="gemma3:1b")
     tavily_api_key: str = Field(default="")

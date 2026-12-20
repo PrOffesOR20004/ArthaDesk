@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -21,13 +23,25 @@ from app.ai.memory_manager import (
     list_memory_items,
     save_memory_item,
 )
-from app.ai.orchestrator import run_agent_turn
+from app.ai.orchestrator import run_agent_turn, stream_agent_turn
+from app.ai.page_context import build_page_context
 from app.ai.proactive_monitor import (
     list_proactive_insights,
     proactive_monitor_worker,
     trigger_isolated_simulated_scenario,
 )
-from app.ai.provider_router import get_provider_status_summary, update_ai_config
+from app.ai.provider_router import discover_fcc_models, get_provider_status_summary, update_ai_config
+from app.ai.quant_intelligence import (
+    analyze_intraday_symbol,
+    build_antigravity_repair_prompt,
+    build_morning_briefing,
+    build_system_diagnostics,
+    compute_deterministic_position_size,
+    get_capital_and_funds_summary,
+    get_detailed_model_intelligence,
+    get_detailed_strategy_intelligence,
+    lookup_quant_knowledge,
+)
 from app.ai.tools.arthadesk_tools import execute_allowlisted_tool, get_public_tool_catalog
 from app.config import IST
 from app.database import get_db
@@ -50,6 +64,24 @@ class AIChatRequest(BaseModel):
     current_route: str | None = None
     mode: str = "GROWW_LIVE"
     force_deterministic: bool = False
+    response_style: str | None = None
+    override_model: str | None = None
+
+
+class PositionSizeRequest(BaseModel):
+    symbol: str
+    entry_price: float | None = None
+    stop_loss: float | None = None
+    target_price: float | None = None
+    product: str = "MIS"
+    side: str = "LONG"
+    capital_override_inr: float | None = None
+    max_risk_override_inr: float | None = None
+
+
+class RepairPromptRequest(BaseModel):
+    finding_id: str | None = None
+    issue_description: str | None = None
 
 
 class AIConfirmActionRequest(BaseModel):
@@ -106,13 +138,13 @@ class SimulateProactiveRequest(BaseModel):
 
 
 @router.get("/status")
-def ai_system_status(db: Session = Depends(get_db)) -> dict[str, Any]:
-    prov = get_provider_status_summary(db)
+def ai_system_status(force_refresh: bool = Query(default=False), db: Session = Depends(get_db)) -> dict[str, Any]:
+    prov = get_provider_status_summary(db, force_refresh=force_refresh)
     mon = proactive_monitor_worker.get_status()
     ins = list_proactive_insights(db, include_simulated=True, limit=10)
     push_count = db.query(WebPushSubscription).filter(WebPushSubscription.is_active.is_(True)).count()
     return {
-        "version": "v0.7.4",
+        "version": "v0.7.4.1",
         "read_only_broker_enforced": True,
         "live_order_execution_enabled": False,
         "provider": prov,
@@ -130,6 +162,12 @@ def ai_system_status(db: Session = Depends(get_db)) -> dict[str, Any]:
     }
 
 
+@router.get("/fcc/models")
+def api_fcc_models(force_refresh: bool = Query(default=False), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Dynamically list and refresh actual models exposed by the user's FCC Server gateway."""
+    return discover_fcc_models(db, force_refresh=force_refresh)
+
+
 @router.post("/chat")
 async def ai_chat(req: AIChatRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
@@ -140,11 +178,47 @@ async def ai_chat(req: AIChatRequest, db: Session = Depends(get_db)) -> dict[str
             current_route=req.current_route,
             mode=req.mode,
             force_deterministic=req.force_deterministic,
+            response_style=req.response_style,
+            override_model=req.override_model,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
+
+
+@router.post("/chat/stream")
+async def ai_chat_stream(req: AIChatRequest, db: Session = Depends(get_db)) -> StreamingResponse:
+    """Server-Sent Events streaming endpoint emitting status, tool activity, direct navigation, tokens & done."""
+
+    async def event_gen():
+        try:
+            async for item in stream_agent_turn(
+                db,
+                message=req.message,
+                conversation_id=req.conversation_id,
+                current_route=req.current_route,
+                mode=req.mode,
+                force_deterministic=req.force_deterministic,
+                response_style=req.response_style,
+                override_model=req.override_model,
+            ):
+                ev_name = item.get("event", "message")
+                data_json = json.dumps(item.get("data", {}), default=str)
+                yield f"event: {ev_name}\ndata: {data_json}\n\n"
+        except Exception as exc:
+            err_json = json.dumps({"detail": f"Stream interrupted: {type(exc).__name__}"})
+            yield f"event: error\ndata: {err_json}\n\n"
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("/confirm-action")
@@ -408,3 +482,74 @@ def api_save_holding_protection(req: HoldingProtectionPlanRequest, db: Session =
 @router.get("/eval/run")
 async def api_run_ai_evaluation(db: Session = Depends(get_db)) -> dict[str, Any]:
     return await run_versioned_ai_evaluation(db)
+
+
+@router.get("/page-context")
+def api_page_context(
+    route: str = Query(default="/dashboard"),
+    mode: str = Query(default="GROWW_LIVE"),
+    selected_symbol: str | None = Query(default=None),
+    timeframe: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return build_page_context(db, route=route, mode=mode, selected_symbol=selected_symbol, timeframe=timeframe)
+
+
+@router.get("/morning-briefing")
+def api_morning_briefing(mode: str = Query(default="GROWW_LIVE"), db: Session = Depends(get_db)) -> dict[str, Any]:
+    return build_morning_briefing(db, mode=mode)
+
+
+@router.get("/models/intelligence")
+def api_model_intelligence(filter_status: str | None = Query(default=None), db: Session = Depends(get_db)) -> dict[str, Any]:
+    return get_detailed_model_intelligence(db, filter_status=filter_status)
+
+
+@router.get("/strategies/intelligence")
+def api_strategy_intelligence(db: Session = Depends(get_db)) -> dict[str, Any]:
+    return get_detailed_strategy_intelligence(db)
+
+
+@router.get("/quant-glossary")
+def api_quant_glossary(q: str = Query(default=""), db: Session = Depends(get_db)) -> dict[str, Any]:
+    return lookup_quant_knowledge(q)
+
+
+@router.get("/intraday/{symbol}")
+def api_intraday_analysis(
+    symbol: str,
+    mode: str = Query(default="GROWW_LIVE"),
+    interval: str = Query(default="5m"),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return analyze_intraday_symbol(db, symbol=symbol, mode=mode, interval=interval)
+
+
+@router.get("/capital")
+def api_capital_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
+    return get_capital_and_funds_summary(db)
+
+
+@router.post("/position-size")
+def api_position_size(req: PositionSizeRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return compute_deterministic_position_size(
+        db,
+        symbol=req.symbol,
+        entry_price=req.entry_price,
+        stop_loss=req.stop_loss,
+        target_price=req.target_price,
+        product=req.product,
+        side=req.side,
+        capital_override_inr=req.capital_override_inr,
+        max_risk_override_inr=req.max_risk_override_inr,
+    )
+
+
+@router.get("/diagnostics")
+def api_system_diagnostics(mode: str = Query(default="GROWW_LIVE"), db: Session = Depends(get_db)) -> dict[str, Any]:
+    return build_system_diagnostics(db, mode=mode)
+
+
+@router.post("/diagnostics/repair-prompt")
+def api_repair_prompt(req: RepairPromptRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return build_antigravity_repair_prompt(db, finding_id=req.finding_id, issue_description=req.issue_description)

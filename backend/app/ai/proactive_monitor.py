@@ -24,6 +24,8 @@ from app.models.tables import (
     ActualGrowwHolding,
     AlertRule,
     BrokerConnection,
+    InstrumentMaster,
+    MarketObservation,
     ProactiveInsight,
 )
 from app.providers.groww.feed import stream_hub
@@ -103,6 +105,20 @@ def _upsert_dedup_insight(
     db.commit()
     db.refresh(row)
     return row
+
+
+def _is_quote_fresh_for_live_stop(ts_val: Any, max_age_sec: int = 900) -> tuple[bool, float | None]:
+    """Verify observation timestamp age so stale/after-hours snapshots NEVER trigger false live CRITICAL stops."""
+    if not ts_val:
+        return False, None
+    try:
+        dt = ts_val if isinstance(ts_val, datetime) else datetime.fromisoformat(str(ts_val).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - dt.astimezone(timezone.utc)).total_seconds()
+        return (0 <= age <= max_age_sec) or (age < 0 and abs(age) <= 120), round(age, 1)
+    except Exception:
+        return False, None
 
 
 class ProactiveMonitorWorker:
@@ -252,9 +268,31 @@ class ProactiveMonitorWorker:
                     if ins:
                         created_insights.append(_serialize_insight(ins))
                 elif ltp is not None:
-                    # C. Stop crossed / approaching (never fires on missing price)
+                    # C. Freshness-gated Stop crossed / approaching (NEVER fires live CRITICAL stop from stale snapshot!)
+                    is_fresh, age_sec = _is_quote_fresh_for_live_stop(ts, max_age_sec=900)
                     dist_sl_pct = (ltp - sl) / ltp * 100.0 if ltp > 0 else 999.0
-                    if ltp <= sl:
+                    if not is_fresh:
+                        if ltp <= sl:
+                            ins = _upsert_dedup_insight(
+                                db,
+                                event_key=f"STALE_STOP_UNRELIABLE:{sym}:{sl}",
+                                category="POSITION_RISK",
+                                opportunity_status="DATA_BLOCKED",
+                                priority="MEDIUM",
+                                symbol=sym,
+                                title=f"MONITORING UNRELIABLE — DATA STALE ({sym})",
+                                deterministic_summary=(
+                                    f"Stored snapshot ₹{ltp:,.2f} (TS: {ts}, age={age_sec}s) is below configured stop ₹{sl:,.2f}, "
+                                    f"but quote is stale / outside fresh window ({phase['display_label']}). "
+                                    "Suppressed false live CRITICAL alert; verify fresh live Groww price before acting."
+                                ),
+                                evidence={"symbol": sym, "ltp": ltp, "stop_loss": sl, "price_timestamp": ts, "age_sec": age_sec, "freshness": "STALE"},
+                                route_href=f"/stock/{sym}",
+                                cooldown_minutes=360,
+                            )
+                            if ins:
+                                created_insights.append(_serialize_insight(ins))
+                    elif ltp <= sl:
                         ins = _upsert_dedup_insight(
                             db,
                             event_key=f"STOP_CROSSED:{sym}:{sl}",
@@ -264,10 +302,10 @@ class ProactiveMonitorWorker:
                             symbol=sym,
                             title=f"URGENT: Configured Stop Crossed — {sym}",
                             deterministic_summary=(
-                                f"Latest verified quote ₹{ltp:,.2f} (TS: {ts}) crossed your configured stop level ₹{sl:,.2f} on {sym} "
+                                f"Fresh verified quote ₹{ltp:,.2f} (TS: {ts}, age={age_sec}s) crossed your configured stop level ₹{sl:,.2f} on {sym} "
                                 f"(qty {h.get('quantity')}). Review your position manually in Groww (ArthaDesk is read-only)."
                             ),
-                            evidence={"symbol": sym, "ltp": ltp, "stop_loss": sl, "quantity": h.get("quantity"), "price_timestamp": ts},
+                            evidence={"symbol": sym, "ltp": ltp, "stop_loss": sl, "quantity": h.get("quantity"), "price_timestamp": ts, "age_sec": age_sec, "freshness": "FRESH"},
                             route_href=f"/stock/{sym}",
                             cooldown_minutes=30,
                         )
@@ -291,8 +329,8 @@ class ProactiveMonitorWorker:
                             priority="HIGH",
                             symbol=sym,
                             title=f"Stop Approaching ({dist_sl_pct:.2f}% away): {sym}",
-                            deterministic_summary=f"{sym} verified price ₹{ltp:,.2f} is within {dist_sl_pct:.2f}% of your configured stop ₹{sl:,.2f}.",
-                            evidence={"symbol": sym, "ltp": ltp, "stop_loss": sl, "distance_pct": round(dist_sl_pct, 2), "price_timestamp": ts},
+                            deterministic_summary=f"{sym} fresh verified price ₹{ltp:,.2f} is within {dist_sl_pct:.2f}% of your configured stop ₹{sl:,.2f}.",
+                            evidence={"symbol": sym, "ltp": ltp, "stop_loss": sl, "distance_pct": round(dist_sl_pct, 2), "price_timestamp": ts, "age_sec": age_sec},
                             route_href=f"/stock/{sym}",
                             cooldown_minutes=60,
                         )
@@ -300,33 +338,47 @@ class ProactiveMonitorWorker:
                             created_insights.append(_serialize_insight(ins))
 
                 if tgt is not None and ltp is not None and ltp >= tgt:
-                    ins = _upsert_dedup_insight(
-                        db,
-                        event_key=f"TARGET_REACHED:{sym}:{tgt}",
-                        category="POSITION_RISK",
-                        opportunity_status="RULES_MATCHED",
-                        priority="HIGH",
-                        symbol=sym,
-                        title=f"Configured Target Reached: {sym}",
-                        deterministic_summary=f"{sym} verified price ₹{ltp:,.2f} reached your configured target ₹{tgt:,.2f}. Review profit-protection manually in Groww.",
-                        evidence={"symbol": sym, "ltp": ltp, "target": tgt, "price_timestamp": ts},
-                        route_href=f"/stock/{sym}",
-                        cooldown_minutes=120,
-                    )
-                    if ins:
-                        created_insights.append(_serialize_insight(ins))
+                    tgt_fresh, tgt_age = _is_quote_fresh_for_live_stop(ts, max_age_sec=900)
+                    if tgt_fresh:
+                        ins = _upsert_dedup_insight(
+                            db,
+                            event_key=f"TARGET_REACHED:{sym}:{tgt}",
+                            category="POSITION_RISK",
+                            opportunity_status="RULES_MATCHED",
+                            priority="HIGH",
+                            symbol=sym,
+                            title=f"Configured Target Reached: {sym}",
+                            deterministic_summary=f"{sym} fresh verified price ₹{ltp:,.2f} reached your configured target ₹{tgt:,.2f}. Review profit-protection manually in Groww.",
+                            evidence={"symbol": sym, "ltp": ltp, "target": tgt, "price_timestamp": ts, "age_sec": tgt_age},
+                            route_href=f"/stock/{sym}",
+                            cooldown_minutes=120,
+                        )
+                        if ins:
+                            created_insights.append(_serialize_insight(ins))
 
-            # 2. Active user-defined AlertRules
+            # 2. Active user-defined AlertRules (FULL universe SQL lookup — removed 200-item cap!)
             active_rules = db.query(AlertRule).filter(AlertRule.is_active.is_(True), AlertRule.trading_symbol.isnot(None)).all()
             if active_rules:
-                cov_snap = build_canonical_coverage_snapshot(db, mode="GROWW_LIVE", include_items=True, limit=200)
-                by_sym = {it["trading_symbol"]: it for it in cov_snap.get("items", [])}
                 for rule in active_rules:
                     sym = (rule.trading_symbol or "").upper()
-                    it = by_sym.get(sym)
-                    if not it or it.get("ltp") is None or rule.threshold_value is None:
+                    if rule.threshold_value is None:
                         continue
-                    ltp = float(it["ltp"])
+                    inst = db.query(InstrumentMaster).filter_by(exchange="NSE", segment="CASH", trading_symbol=sym).first()
+                    if not inst:
+                        continue
+                    latest_obs = (
+                        db.query(MarketObservation)
+                        .filter(MarketObservation.instrument_id == inst.id, MarketObservation.data_classification == "LIVE")
+                        .order_by(MarketObservation.id.desc())
+                        .first()
+                    )
+                    if not latest_obs or latest_obs.ltp is None:
+                        continue
+                    obs_ts = latest_obs.provider_timestamp or latest_obs.received_at
+                    obs_fresh, obs_age = _is_quote_fresh_for_live_stop(obs_ts, max_age_sec=900)
+                    if not obs_fresh:
+                        continue
+                    ltp = float(latest_obs.ltp)
                     th = float(rule.threshold_value)
                     op = rule.condition_operator
                     hit = (op == ">=" and ltp >= th) or (op == "<=" and ltp <= th) or (op == ">" and ltp > th) or (op == "<" and ltp < th)
@@ -339,8 +391,8 @@ class ProactiveMonitorWorker:
                             priority=rule.priority or "HIGH",
                             symbol=sym,
                             title=f"Price Alert Triggered: {sym} {op} ₹{th:,.2f}",
-                            deterministic_summary=f"{sym} observed price ₹{ltp:,.2f} ({it.get('data_freshness')}) satisfied alert rule {op} ₹{th:,.2f}. Research alert only.",
-                            evidence={"rule_id": rule.id, "ltp": ltp, "threshold": th, "freshness": it.get("data_freshness"), "ts": it.get("ltp_timestamp")},
+                            deterministic_summary=f"{sym} fresh observed price ₹{ltp:,.2f} (age {obs_age}s) satisfied alert rule {op} ₹{th:,.2f}. Research alert only.",
+                            evidence={"rule_id": rule.id, "ltp": ltp, "threshold": th, "age_sec": obs_age, "ts": obs_ts.isoformat() if obs_ts else None},
                             route_href=f"/stock/{sym}",
                             cooldown_minutes=60,
                         )

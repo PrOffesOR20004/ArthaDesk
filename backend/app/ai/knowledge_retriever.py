@@ -70,7 +70,7 @@ def discover_live_routes() -> list[dict[str, Any]]:
             route,
             {
                 "label": route.strip("/").replace("-", " ").title() or "Home",
-                "keywords": [route.strip("/").replace("-", " ")],
+                "keywords": [route.strip("/").replace("-", " ")] if route.strip("/") else ["home"],
                 "purpose": f"ArthaDesk route {route}.",
             },
         )
@@ -83,7 +83,7 @@ def resolve_route_from_query(query: str, symbol: str | None = None) -> dict[str,
     q = (query or "").lower()
     routes = discover_live_routes()
 
-    if symbol and any(w in q for w in ("open", "chart", "show", "analyze", "analyse", "detail", "stock", "how is")):
+    if symbol and any(w in q for w in ("open", "take me", "go to", "navigate", "chart", "show", "analyze", "analyse", "detail", "stock", "position", "how is")):
         sym_u = symbol.upper()
         return {
             "route": f"/stock/{sym_u}",
@@ -103,7 +103,7 @@ def resolve_route_from_query(query: str, symbol: str | None = None) -> dict[str,
         if r["label"].lower() in q:
             score += 5
         for kw in r.get("keywords", []):
-            if kw.lower() in q:
+            if kw and kw.lower() in q:
                 score += 3
         if score > best_score:
             best_score = score
@@ -134,6 +134,10 @@ def _load_knowledge_chunks() -> dict[str, Any]:
             doc_files.append(p)
         for p in sorted(docs_dir.glob("V074_*.md")):
             doc_files.append(p)
+        v0741_dir = docs_dir / "v0741"
+        if v0741_dir.exists():
+            for p in sorted(v0741_dir.glob("V0741_*.md")):
+                doc_files.append(p)
 
     chunks: list[dict[str, Any]] = []
     for path in doc_files:
