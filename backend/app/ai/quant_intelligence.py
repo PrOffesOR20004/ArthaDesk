@@ -297,7 +297,7 @@ def get_detailed_model_intelligence(db: Session, *, filter_status: str | None = 
     reg = get_central_model_registry(db)
     econ = get_economic_validation_dashboard(db)
     models = reg.get("models") or []
-    artifacts_by_key = {a.model_key: a for a in db.query(MLModelArtifact).all()}
+    artifacts_by_key = {a.model_version: a for a in db.query(MLModelArtifact).all()}
 
     detailed: list[dict[str, Any]] = []
     drift_blocked_list: list[str] = []
@@ -305,13 +305,13 @@ def get_detailed_model_intelligence(db: Session, *, filter_status: str | None = 
     best_stat_model: dict[str, Any] | None = None
 
     for m in models:
-        mkey = m.get("model_key") or m.get("model_id") or "unknown"
+        mkey = m.get("model_version") or m.get("model_key") or m.get("model_id") or "unknown"
         art = artifacts_by_key.get(mkey)
         auc = m.get("oos_roc_auc") or m.get("roc_auc")
         f1 = m.get("oos_f1") or m.get("f1")
         brier = m.get("oos_brier") or m.get("brier_score")
         psi = m.get("max_feature_psi") or m.get("psi")
-        drift_blocked = bool(m.get("drift_blocked") or (psi is not None and float(psi) >= 0.25))
+        drift_blocked = bool(m.get("drift_blocked") or m.get("drift_status") == "DRIFT_BLOCKED" or (psi is not None and float(psi) >= 0.25))
         zero_f1 = bool(m.get("zero_f1_warning") or (f1 is not None and float(f1) == 0.0))
         approved = bool(m.get("economically_approved"))
 
@@ -323,8 +323,8 @@ def get_detailed_model_intelligence(db: Session, *, filter_status: str | None = 
         row = {
             "model_id": mkey,
             "model_name": m.get("display_name") or mkey,
-            "target": m.get("target") or (art.target_name if art else None),
-            "candle_source": m.get("candle_source") or (art.candle_source if art else None),
+            "target": m.get("task_type") or m.get("target") or (art.task_type if art else None),
+            "candle_source": m.get("candle_source") or ((art.dataset_summary or {}).get("candle_source") if art else None),
             "statistical_status": m.get("statistical_status") or m.get("governance_state"),
             "calibration_status": m.get("calibration_status"),
             "oos_roc_auc": round(float(auc), 4) if auc is not None else None,
@@ -401,7 +401,7 @@ def get_detailed_strategy_intelligence(db: Session) -> dict[str, Any]:
 def analyze_intraday_symbol(db: Session, *, symbol: str, mode: str = "GROWW_LIVE", interval: str = "5m") -> dict[str, Any]:
     """Perform strict completed-candle intraday & opening-range analysis for an NSE symbol."""
     sym = symbol.upper().strip()
-    det = individual_stock_analysis(symbol=sym, interval=interval, mode=mode, db=db)
+    det = individual_stock_analysis(symbol=sym, interval=interval, exchange="NSE", db=db, mode=mode)
     phase = get_market_phase()
     q = det.get("quote") or {}
     candles = det.get("candles") or []

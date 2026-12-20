@@ -312,7 +312,7 @@ class FCCProvider:
 
         payload: dict[str, Any] = {
             "model": model_ref,
-            "max_tokens": max(256, min(4096, max_tokens)),
+            "max_tokens": max(2400, min(4096, max_tokens)),
             "temperature": temperature,
             "stream": True,
             "system": system_prompt,

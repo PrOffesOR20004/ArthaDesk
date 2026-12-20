@@ -119,7 +119,7 @@ def build_page_context(
             ]
 
         elif base_route == "/stock" and symbol:
-            det = individual_stock_analysis(symbol=symbol, interval=ctx["timeframe"], mode=mode, db=db)
+            det = individual_stock_analysis(symbol=symbol, interval=ctx["timeframe"], exchange="NSE", db=db, mode=mode)
             holding = db.query(ActualGrowwHolding).filter_by(trading_symbol=symbol).first()
             q = det.get("quote") or {}
             ind = det.get("indicators") or {}

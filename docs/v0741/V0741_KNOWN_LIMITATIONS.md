@@ -1,0 +1,11 @@
+# ArthaDesk v0.7.4.1 — Known Limitations & Honest Disclosures
+
+1. **Live Open-Market NSE Session Canary (`PENDING`):** Verified on Sunday `2026-12-20 IST` while NSE is closed; genuine continuous-session canary (`JPL`, `RELIANCE`, `SIEMENS`, `SBIN`, `TCS`) awaits Monday `2026-12-21 09:15 IST`.
+2. **Groww Free Cash / Margin Balance (`UNAVAILABLE`):** Current read-only Groww holdings sync exposes holdings and positions, not free demat cash/funds balance. ArthaDesk explicitly states `UNAVAILABLE` and never confuses holdings value with free cash.
+3. **Economic Approvals Unchanged (`0/24` Models, `0/20` Strategies):** `12/24` models remain `DRIFT_BLOCKED`, `15/24` carry zero-F1 warnings, and `0/30` live forward sessions are complete. All trade candidates remain `RESEARCH ONLY — NOT APPROVED FOR TRADING`.
+4. **FCC Port `8082` Host Binding (`0.0.0.0:8082`):** The separate Windows FCC Server process is bound on `0.0.0.0:8082`. ArthaDesk keeps all FCC calls and admin routes strictly server-side, and recommends rebinding FCC to `127.0.0.1:8082` or firewalling TCP `8082`.
+5. **Reasoning Model TTFT on Very Large Prompts:** `nvidia/nemotron-3.5-lightning-30b-a3b` uses internal thinking tokens before streaming visible text (`14–19s` TTFT on complex multi-tool prompts, `~0.96s` for native tool calls; very large 8-section morning briefings can hit `max_tokens` and degrade gracefully to deterministic synthesis). OpenRouter (`openrouter/free`) streams fast answers in `~5–6s`.
+6. **External Web Search Provider (`DuckDuckGo Instant Answer` fallback):** `TAVILY_API_KEY` is not set in `.env`; full breaking financial news article search requires configuring `TAVILY_API_KEY`.
+7. **Remote Push & External Alerts (`NOT CONFIGURED`):** Remote VAPID Web Push, Telegram, and Email dispatch are unconfigured; local proactive monitoring pauses if the Windows workstation sleeps.
+8. **Physical Hardware Microphone Acoustic Test (`NOT TESTED`):** Browser Web Speech STT / SpeechSynthesis TTS wiring and UI controls are verified in Chromium CDP, but live acoustic speech recognition from a physical microphone requires interactive manual user testing.
+9. **Permanent Read-Only Broker Scope:** `LIVE_ORDER_EXECUTION_ENABLED=false` is permanent by design; real trades must always be executed manually inside Groww.
