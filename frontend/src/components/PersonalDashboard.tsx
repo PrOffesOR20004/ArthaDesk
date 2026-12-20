@@ -58,9 +58,9 @@ export function PersonalDashboard() {
     });
   }, [version]);
 
-  const openAssistant = (prompt?: string, tab?: "chat" | "insights") => {
+  const openAssistant = (prompt?: string, tab?: "chat" | "insights", autoSend?: boolean) => {
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("arthadesk:open_ai", { detail: { prompt, tab } }));
+      window.dispatchEvent(new CustomEvent("arthadesk:open_ai", { detail: { prompt, tab, autoSend } }));
     }
   };
 
@@ -318,7 +318,14 @@ export function PersonalDashboard() {
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => openAssistant("Review my real Groww holdings (JPL, RELIANCE), concentration risk, and stop-loss protection.")}
+              onClick={() => openAssistant("Good morning. Give me the complete briefing.", "chat", true)}
+              className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+            >
+              Morning Briefing
+            </button>
+            <button
+              type="button"
+              onClick={() => openAssistant("Review my real Groww holdings (JPL, RELIANCE), concentration risk, and stop-loss protection.", "chat", true)}
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-2.5 py-1.5 text-[11px] font-medium hover:border-emerald-500"
             >
               Review Holdings

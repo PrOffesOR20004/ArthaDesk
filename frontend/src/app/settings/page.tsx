@@ -31,6 +31,8 @@ export default function SettingsPage() {
   const [aiMsg, setAiMsg] = useState<string | null>(null);
   const [aiErr, setAiErr] = useState<string | null>(null);
   const [savingAi, setSavingAi] = useState(false);
+  const [fccCatalog, setFccCatalog] = useState<any>(null);
+  const [refreshingModels, setRefreshingModels] = useState(false);
 
   const [memories, setMemories] = useState<any[]>([]);
   const [newMemKey, setNewMemKey] = useState("");
@@ -41,28 +43,30 @@ export default function SettingsPage() {
   const [notifPerm, setNotifPerm] = useState<string>("unsupported");
   const [notifMsg, setNotifMsg] = useState<string | null>(null);
 
-  const loadAi = useCallback(async () => {
+  const loadAi = useCallback(async (forceRefresh = false) => {
     try {
-      const [st, mem] = await Promise.all([
-        apiFetch("/api/v1/ai/status"),
+      const [st, mem, fccMod] = await Promise.all([
+        apiFetch(`/api/v1/ai/status?force_refresh=${forceRefresh}`),
         apiFetch("/api/v1/ai/memory"),
+        apiFetch(`/api/v1/ai/fcc/models?force_refresh=${forceRefresh}`).catch(() => null),
       ]);
       setAiStatus(st);
+      if (fccMod) setFccCatalog(fccMod);
       const s = st?.provider?.settings;
       if (s) {
         setAiForm((prev: any) => ({
           ...prev,
-          active_provider: s.preferred_provider || "auto",
+          active_provider: s.preferred_provider || "fcc",
           anthropic_model: s.preferred_model || "claude-sonnet-4-20250514",
-          fcc_base_url: s.fcc_base_url || "",
-          fcc_model: s.fcc_model || "claude-sonnet-4-20250514",
+          fcc_base_url: s.fcc_base_url || "http://127.0.0.1:8082",
+          fcc_model: s.fcc_model || "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b",
           ollama_base_url: s.ollama_base_url || "http://127.0.0.1:11434",
           ollama_model: s.ollama_model || "gemma3:1b",
           web_research_enabled: Boolean(s.web_search_enabled),
           voice_enabled: Boolean(s.voice_enabled),
           memory_enabled: Boolean(s.memory_enabled),
-          response_style: s.response_style || "balanced",
-          daily_token_budget: s.daily_token_budget ?? 200000,
+          response_style: s.response_style || "quick",
+          daily_token_budget: s.daily_token_budget ?? 250000,
           anthropic_api_key: "",
           fcc_api_key: "",
           tavily_api_key: "",
@@ -73,6 +77,15 @@ export default function SettingsPage() {
       // ignore if AI endpoint unavailable
     }
   }, []);
+
+  const refreshFccModels = async () => {
+    setRefreshingModels(true);
+    try {
+      await loadAi(true);
+    } finally {
+      setRefreshingModels(false);
+    }
+  };
 
   useEffect(() => {
     apiFetch("/api/v1/settings").then((s) => {
@@ -263,13 +276,36 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={loadAi}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-mono text-slate-300 hover:bg-slate-800"
+              disabled={refreshingModels}
+              onClick={refreshFccModels}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-mono text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
             >
-              <RefreshCw className="h-3 w-3" /> Re-check Health
+              <RefreshCw className={`h-3 w-3 ${refreshingModels ? "animate-spin" : ""}`} />
+              Refresh FCC Models ({fccCatalog?.total_discovered || 0})
             </button>
           </div>
         </div>
+
+        {/* FCC Discovered Upstream Providers & Privacy Disclosure */}
+        {fccCatalog?.ok && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3 text-xs space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-emerald-400">
+                FCC Server Primary Gateway Active ({fccCatalog.total_discovered} models discovered via /v1/models)
+              </span>
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                {Object.entries(fccCatalog.by_upstream || {}).map(([up, cnt]: [string, any]) => (
+                  <span key={up} className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-200">
+                    {up}: {cnt} models
+                  </span>
+                ))}
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Official Anthropic API is optional and not required. FCC admin endpoints stay server-side only; minimum structured portfolio facts (never broker tokens or API keys) are sent to verified FCC upstreams.
+            </p>
+          </div>
+        )}
 
         {/* Provider Health Cards */}
         {aiStatus?.provider?.providers && (
@@ -307,10 +343,10 @@ export default function SettingsPage() {
               onChange={(e) => setAiForm({ ...aiForm, active_provider: e.target.value })}
               className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
             >
-              <option value="auto">Auto (Official Claude → FCC Proxy → Local Ollama → Fallback)</option>
-              <option value="anthropic">Anthropic Official Claude API (Requires API Key)</option>
-              <option value="fcc">Optional FCC / Anthropic-Compatible Proxy</option>
+              <option value="fcc">FCC Server Gateway (Primary: NVIDIA NIM → OpenRouter)</option>
+              <option value="auto">Auto (FCC Server → Local Ollama → Deterministic)</option>
               <option value="ollama">Local Ollama LLM (Private, Localhost)</option>
+              <option value="anthropic">Anthropic Official Claude API (Optional)</option>
               <option value="deterministic">Deterministic Grounded Fallback (Offline Safe)</option>
             </select>
           </div>
@@ -386,14 +422,28 @@ export default function SettingsPage() {
           </div>
 
           <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">FCC Primary Model Override</label>
+            <input
+              type="text"
+              value={aiForm.fcc_model}
+              onChange={(e) => setAiForm({ ...aiForm, fcc_model: e.target.value })}
+              placeholder="nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b"
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            />
+          </div>
+
+          <div>
             <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Response Style</label>
             <select
               value={aiForm.response_style}
               onChange={(e) => setAiForm({ ...aiForm, response_style: e.target.value })}
               className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
             >
-              <option value="concise">Concise (Default)</option>
-              <option value="detailed">Detailed Research Breakdown</option>
+              <option value="quick">Quick Answer (Default: 3–5 concise sentences)</option>
+              <option value="detailed">Detailed Explanation</option>
+              <option value="technical">Technical Analysis</option>
+              <option value="quant">Quantitative Research</option>
+              <option value="diagnostics">System Diagnostics</option>
             </select>
           </div>
 
