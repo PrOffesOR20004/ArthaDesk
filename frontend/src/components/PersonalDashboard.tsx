@@ -18,14 +18,15 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { apiFetch, formatINR, formatIST, formatNum, formatPct } from "@/lib/api";
-import { useDataMode } from "@/lib/dataMode";
+import { useDataMode, useLiveTicks } from "@/lib/dataMode";
 import { CandlestickChart } from "@/components/CandlestickChart";
 import { Card, DataSourceBadge, StatusBadge } from "@/components/ui";
 
 const CHART_TIMEFRAMES = ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"] as const;
 
 export function PersonalDashboard() {
-  const { mode, liveTicks, version } = useDataMode();
+  const { mode, version } = useDataMode();
+  const liveTicks = useLiveTicks();
   const [home, setHome] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -193,6 +194,19 @@ export function PersonalDashboard() {
     }
     return opts;
   }, [holdings, openPositions, closedPositions]);
+
+  const chartLevels = useMemo(
+    () => ({
+      orh: chartData?.opening_range?.orh,
+      orl: chartData?.opening_range?.orl,
+      midpoint: chartData?.opening_range?.midpoint,
+      entry: chartData?.strategies?.[0]?.entry_reference,
+      stopLoss: chartData?.strategies?.[0]?.stop_loss,
+      target1: chartData?.strategies?.[0]?.target_1,
+      target2: chartData?.strategies?.[0]?.target_2,
+    }),
+    [chartData]
+  );
 
   // Live tick price override from WebSocket when available
   const activeLiveTick = selectedSymbol ? liveTicks[selectedSymbol.toUpperCase()] : undefined;
@@ -569,15 +583,7 @@ export function PersonalDashboard() {
           candles={chartData?.candles || []}
           height={420}
           livePrice={activeLiveTick?.ltp ?? null}
-          levels={{
-            orh: chartData?.opening_range?.orh,
-            orl: chartData?.opening_range?.orl,
-            midpoint: chartData?.opening_range?.midpoint,
-            entry: chartData?.strategies?.[0]?.entry_reference,
-            stopLoss: chartData?.strategies?.[0]?.stop_loss,
-            target1: chartData?.strategies?.[0]?.target_1,
-            target2: chartData?.strategies?.[0]?.target_2,
-          }}
+          levels={chartLevels}
         />
         {chartLoading && <div className="text-[11px] font-mono text-slate-500">Loading verified Groww candles...</div>}
       </section>

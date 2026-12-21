@@ -114,13 +114,45 @@ const MODE_OPTIONS: { id: DataMode; label: string }[] = [
   { id: "SIMULATION", label: "SIMULATION" },
 ];
 
+const ISTClock = React.memo(function ISTClock() {
+  const [istClock, setIstClock] = useState<string>("");
+
+  useEffect(() => {
+    const formatNow = () =>
+      new Date().toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }) + " IST";
+
+    const updateClock = () => {
+      const next = formatNow();
+      setIstClock((prev) => (prev === next ? prev : next));
+    };
+
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span
+      data-testid="ist-clock"
+      className="hidden xl:inline-flex items-center rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#111724] px-2.5 py-1 font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300"
+    >
+      {istClock || "—"}
+    </span>
+  );
+});
+
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { mode, modeInfo, pollerStatus, setMode, syncing, syncDemoWatchlist } = useDataMode();
   const [dark, setDark] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [istClock, setIstClock] = useState<string>("");
   const [health, setHealth] = useState<any>(null);
   const [growwStatus, setGrowwStatus] = useState<string>("DISCONNECTED");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
@@ -129,23 +161,6 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [searchFocused, setSearchFocused] = useState(false);
-
-  useEffect(() => {
-    const updateClock = () => {
-      setIstClock(
-        new Date().toLocaleTimeString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }) + " IST"
-      );
-    };
-    updateClock();
-    const t = setInterval(updateClock, 1000);
-    return () => clearInterval(t);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -390,9 +405,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               })}
             </div>
 
-            <span className="hidden xl:inline-flex items-center rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#111724] px-2.5 py-1 font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
-              {istClock || "—"}
-            </span>
+            <ISTClock />
 
             <span className={`inline-flex items-center rounded-md border px-2 py-1 font-mono text-[10px] font-semibold uppercase ${phaseColor}`}>
               NSE: {phaseDisplay}

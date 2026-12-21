@@ -106,6 +106,20 @@ export function CandlestickChart({
   const [showPdhPdl, setShowPdhPdl] = useState(true);
   const [crosshairBar, setCrosshairBar] = useState<ChartCandle | null>(null);
 
+  const levelsKey = [
+    levels?.orh ?? "",
+    levels?.orl ?? "",
+    levels?.midpoint ?? "",
+    levels?.pdh ?? "",
+    levels?.pdl ?? "",
+    levels?.entry ?? "",
+    levels?.stopLoss ?? "",
+    levels?.target1 ?? "",
+    levels?.target2 ?? "",
+  ].join("|");
+  const levelsRef = useRef<ChartLevels | undefined>(levels);
+  levelsRef.current = levels;
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el || candles.length === 0) return;
@@ -162,7 +176,12 @@ export function CandlestickChart({
     }
 
     lastBarRef.current = sorted[sorted.length - 1];
-    setCrosshairBar(sorted[sorted.length - 1]);
+    const latestBar = sorted[sorted.length - 1];
+    setCrosshairBar((prev) =>
+      prev && prev.time === latestBar.time && prev.close === latestBar.close && prev.volume === latestBar.volume
+        ? prev
+        : latestBar
+    );
 
     const isDark = document.documentElement.classList.contains("dark");
     const initWidth = Math.max(300, el.clientWidth || 640);
@@ -266,19 +285,20 @@ export function CandlestickChart({
       }
     }
 
-    if (showOr && levels) {
-      if (levels.orh) candleSeries.createPriceLine({ price: levels.orh, color: "#10b981", lineWidth: 1, lineStyle: 2, title: "ORH" });
-      if (levels.orl) candleSeries.createPriceLine({ price: levels.orl, color: "#ef4444", lineWidth: 1, lineStyle: 2, title: "ORL" });
-      if (levels.midpoint) candleSeries.createPriceLine({ price: levels.midpoint, color: "#64748b", lineWidth: 1, lineStyle: 3, title: "OR MID" });
-      if (levels.entry) candleSeries.createPriceLine({ price: levels.entry, color: "#38bdf8", lineWidth: 2, lineStyle: 0, title: "ENTRY" });
-      if (levels.stopLoss) candleSeries.createPriceLine({ price: levels.stopLoss, color: "#f43f5e", lineWidth: 2, lineStyle: 0, title: "STOP" });
-      if (levels.target1) candleSeries.createPriceLine({ price: levels.target1, color: "#22c55e", lineWidth: 1, lineStyle: 2, title: "T1" });
-      if (levels.target2) candleSeries.createPriceLine({ price: levels.target2, color: "#16a34a", lineWidth: 1, lineStyle: 2, title: "T2" });
+    const currentLevels = levelsRef.current;
+    if (showOr && currentLevels) {
+      if (currentLevels.orh) candleSeries.createPriceLine({ price: currentLevels.orh, color: "#10b981", lineWidth: 1, lineStyle: 2, title: "ORH" });
+      if (currentLevels.orl) candleSeries.createPriceLine({ price: currentLevels.orl, color: "#ef4444", lineWidth: 1, lineStyle: 2, title: "ORL" });
+      if (currentLevels.midpoint) candleSeries.createPriceLine({ price: currentLevels.midpoint, color: "#64748b", lineWidth: 1, lineStyle: 3, title: "OR MID" });
+      if (currentLevels.entry) candleSeries.createPriceLine({ price: currentLevels.entry, color: "#38bdf8", lineWidth: 2, lineStyle: 0, title: "ENTRY" });
+      if (currentLevels.stopLoss) candleSeries.createPriceLine({ price: currentLevels.stopLoss, color: "#f43f5e", lineWidth: 2, lineStyle: 0, title: "STOP" });
+      if (currentLevels.target1) candleSeries.createPriceLine({ price: currentLevels.target1, color: "#22c55e", lineWidth: 1, lineStyle: 2, title: "T1" });
+      if (currentLevels.target2) candleSeries.createPriceLine({ price: currentLevels.target2, color: "#16a34a", lineWidth: 1, lineStyle: 2, title: "T2" });
     }
 
-    if (showPdhPdl && levels) {
-      if (levels.pdh) candleSeries.createPriceLine({ price: levels.pdh, color: "#eab308", lineWidth: 1, lineStyle: 3, title: "PDH" });
-      if (levels.pdl) candleSeries.createPriceLine({ price: levels.pdl, color: "#f97316", lineWidth: 1, lineStyle: 3, title: "PDL" });
+    if (showPdhPdl && currentLevels) {
+      if (currentLevels.pdh) candleSeries.createPriceLine({ price: currentLevels.pdh, color: "#eab308", lineWidth: 1, lineStyle: 3, title: "PDH" });
+      if (currentLevels.pdl) candleSeries.createPriceLine({ price: currentLevels.pdl, color: "#f97316", lineWidth: 1, lineStyle: 3, title: "PDL" });
     }
 
     chart.subscribeCrosshairMove((param) => {
@@ -308,7 +328,7 @@ export function CandlestickChart({
       chartRef.current = null;
       chart.remove();
     };
-  }, [candles, levels, height, showVwap, showEmas, showEma50, showOr, showPdhPdl]);
+  }, [candles, levelsKey, height, showVwap, showEmas, showEma50, showOr, showPdhPdl]);
 
   // Incremental live price update on forming bar without tearing down the chart
   useEffect(() => {

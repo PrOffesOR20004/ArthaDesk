@@ -4,15 +4,16 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, formatINR, formatIST, formatNum, formatPct } from "@/lib/api";
-import { useDataMode } from "@/lib/dataMode";
+import { useDataMode, useSymbolTick } from "@/lib/dataMode";
 import { CandlestickChart } from "@/components/CandlestickChart";
 import { Card, DataSourceBadge, DomainBanner, MetricCard, ScoreBar, StatusBadge, stateTone } from "@/components/ui";
 
 export default function IndividualStockAnalysisPage() {
   const params = useParams();
   const symbol = decodeURIComponent(String(params?.symbol || "RELIANCE")).toUpperCase();
-  const { mode, version, liveTicks } = useDataMode();
-  const liveTick = mode === "GROWW_LIVE" ? liveTicks[symbol] : null;
+  const { mode, version } = useDataMode();
+  const symbolTick = useSymbolTick(symbol);
+  const liveTick = mode === "GROWW_LIVE" ? symbolTick ?? null : null;
   const [interval, setInterval] = useState("5m");
   const [data, setData] = useState<any>(null);
   const [canonPack, setCanonPack] = useState<any>(null);

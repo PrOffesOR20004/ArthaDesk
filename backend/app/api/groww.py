@@ -119,6 +119,12 @@ def resolve_groww_credentials(conn: BrokerConnection) -> dict[str, Any]:
         "api_key": api_key,
         "api_secret": api_secret,
         "totp_secret": totp_secret,
+        # Boolean aliases are kept for compatibility with callers that need
+        # credential-presence information without ever receiving raw secrets.
+        "has_access_token": bool(token),
+        "has_api_key": bool(api_key),
+        "has_api_secret": bool(api_secret),
+        "has_totp_secret": bool(totp_secret),
         "sources": sources,
         "overall_source": overall_source,
     }
@@ -1112,16 +1118,29 @@ def get_live_dashboard_status(db: Session = Depends(get_db)) -> dict[str, Any]:
         token_exp
         and (token_exp.replace(tzinfo=timezone.utc) if token_exp.tzinfo is None else token_exp) <= now
     )
+    # Resolve credential presence once, using the exact keys returned by
+    # resolve_groww_credentials(). Never expose the secret values in this status API.
+    has_access_token = bool(creds.get("access_token"))
+    has_api_key = bool(creds.get("api_key"))
+    has_api_secret = bool(creds.get("api_secret"))
+    has_totp_secret = bool(creds.get("totp_secret"))
+
     if daily_approval_req:
         connection_state = "DAILY APPROVAL REQUIRED"
-    elif conn.status == "CONNECTED" and creds["access_token"] and not token_is_expired:
+    elif conn.status == "CONNECTED" and has_access_token and not token_is_expired:
         connection_state = "TOKEN VALID"
     elif token_is_expired or conn.status == "EXPIRED":
         connection_state = "TOKEN EXPIRED"
     elif conn.status == "ERROR":
         connection_state = "AUTHENTICATION FAILED"
-    elif creds["has_api_key"] and (creds["has_api_secret"] or creds["has_totp_secret"]):
+    elif has_access_token or (has_api_key and (has_api_secret or has_totp_secret)):
+        # Credentials/token exist, but Test Connection has not yet marked the
+        # broker session CONNECTED. Do not mislabel this as DISCONNECTED.
         connection_state = "CREDENTIALS CONFIGURED"
+    elif conn.status == "CONFIGURED_UNVERIFIED":
+        connection_state = "CREDENTIALS CONFIGURED"
+    elif has_api_key:
+        connection_state = "CREDENTIALS INCOMPLETE"
     else:
         connection_state = "DISCONNECTED"
 

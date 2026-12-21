@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { apiFetch, formatINR, formatIST } from "@/lib/api";
 import { useDataMode } from "@/lib/dataMode";
@@ -27,6 +27,7 @@ export default function IntradayTradingDeskPage() {
   const [plan, setPlan] = useState<any>(null);
   const [paperMsg, setPaperMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const tradePlanFormRef = useRef<HTMLDivElement | null>(null);
 
   const loadCommandCentre = async () => {
     try {
@@ -62,6 +63,7 @@ export default function IntradayTradingDeskPage() {
       target_1: String(t1),
       target_2: String(t2),
     }));
+    tradePlanFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const evaluate = async (e: React.FormEvent) => {
@@ -348,7 +350,7 @@ export default function IntradayTradingDeskPage() {
       </Card>
 
       {/* Central Risk Veto & Position Size Calculator */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div ref={tradePlanFormRef} id="trade-plan-form" className="grid grid-cols-1 lg:grid-cols-2 gap-5 scroll-mt-20">
         <Card className="p-4">
           <h2 className="text-sm font-semibold mb-3">Trade Plan &amp; Position Size Inputs</h2>
           <form onSubmit={evaluate} className="grid grid-cols-2 gap-3 text-xs">
