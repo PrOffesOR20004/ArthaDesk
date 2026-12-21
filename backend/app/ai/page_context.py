@@ -40,6 +40,9 @@ PAGE_PURPOSES: dict[str, str] = {
     "/alerts": "Workspace alert rules, watchlists, and proactive insights centre with delivery status tracking.",
     "/daily-ops": "Daily operations console for live-session canary status, forward-validation counters, and notification diagnostics.",
     "/settings": "Personal capital & risk controls, FCC-first AI provider configuration, user-controlled AI memory, and notification preferences.",
+    "/intraday": "Intraday Command Centre combining live market pulse, 09:15–09:30 Opening Range analysis, 8-bucket NSE intraday scanner, MY ACTUAL OPEN GROWW INTRADAY TRADES surveillance, and actual-vs-paper performance review.",
+    "/market-open": "Market Open & Candle Lab showing the NSE 09:00–15:30 opening timeline, 1m/5m verified candles (Completed vs Forming vs Missing vs Delayed), ORH/ORL/VWAP, breakout/failed-breakout/retest markers, and historical replay.",
+    "/system-health": "Central System Health & Operational Diagnostics monitoring all 15 ArthaDesk services with truthful HEALTHY/DEGRADED/DOWN/STALE statuses and trace IDs.",
     "/data-accuracy": "Data health and reconciliation dashboard tracking candle parity, freshness, and mapping exclusions.",
 }
 

@@ -33,7 +33,7 @@ from app.models.tables import (
     UserSetting,
 )
 from app.providers.groww.feed import groww_feed_manager, stream_hub
-from app.quant.data_quality import get_market_phase
+from app.quant.data_quality import CandleBar, get_market_phase
 from app.quant.indicators import compute_vwap
 from app.services.analytics_service import emit_alert
 from app.services.data_mode import CANDLE_SOURCES_BY_MODE, get_active_data_mode
@@ -621,12 +621,17 @@ class PositionSurveillanceEngine:
                     comp_close = float(last_c.close)
                     comp_open = float(last_c.open)
                     comp_ts = last_c.timestamp.astimezone(IST).isoformat()
-                    vwap_series = compute_vwap(
-                        [float(c.high) for c in completed],
-                        [float(c.low) for c in completed],
-                        [float(c.close) for c in completed],
-                        [int(c.volume or 0) for c in completed],
-                    )
+                    comp_bars = [
+                        CandleBar(
+                            timestamp=c.timestamp.replace(tzinfo=timezone.utc) if c.timestamp.tzinfo is None else c.timestamp,
+                            open=float(c.open), high=float(c.high), low=float(c.low), close=float(c.close),
+                            volume=c.volume, interval=c.interval, is_complete=c.is_complete,
+                            volume_source=c.volume_source, source=c.source,
+                            data_classification=c.data_classification, quality_status=c.quality_status,
+                        )
+                        for c in completed
+                    ]
+                    vwap_series = compute_vwap(comp_bars)
                     vwap_val = vwap_series[-1] if vwap_series else None
                 if incomplete:
                     fc = incomplete[-1]

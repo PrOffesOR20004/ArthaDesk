@@ -16,11 +16,14 @@ from typing import Any
 from app.ai.safety_guard import redact_secrets
 from app.config import IST, ROOT_DIR
 
-KB_VERSION = "v0.7.4"
+KB_VERSION = "v0.7.5"
 
 # Human-readable metadata for real verified routes (merged dynamically with discovered routes)
 ROUTE_DESCRIPTIONS: dict[str, dict[str, Any]] = {
     "/dashboard": {"label": "My Dashboard", "keywords": ["home", "dashboard", "decision centre", "summary", "chart"], "purpose": "Unified personal trading terminal, live candlestick chart, holdings, and Decision Centre."},
+    "/intraday": {"label": "Intraday Command Centre", "keywords": ["intraday", "intraday page", "intraday command centre", "command centre", "active intraday", "my intraday", "micro scalping"], "purpose": "Dedicated Intraday Command Centre with Live Market Overview, 09:15–09:30 Opening Range analysis, 8-bucket intraday scanner, MY ACTUAL OPEN GROWW INTRADAY TRADES surveillance, and actual-vs-paper performance."},
+    "/market-open": {"label": "Market Open & Candle Lab", "keywords": ["market open", "candle lab", "opening timeline", "1m candle", "5m candle", "opening range lab"], "purpose": "Market Open & Candle Lab showing NSE opening timeline, 09:15–09:30 ORH/ORL, VWAP, EMA/RSI/ATR, breakout/retest markers, candle state differentiation, and historical replay."},
+    "/system-health": {"label": "System Health", "keywords": ["system health", "service health", "diagnostics", "trace id", "system status"], "purpose": "Central 15-service health & operational diagnostics dashboard with truthful HEALTHY/DEGRADED/DOWN/STALE states."},
     "/daily-plan": {"label": "Daily Trading Plan", "keywords": ["daily plan", "full market", "briefing", "all stocks", "eod", "checklist", "watchlist"], "purpose": "Full available-market NSE briefing (4,165+ stocks), 8 availability categories, per-stock research summaries, curated watchlist, and session-aware EOD archive."},
     "/market-overview": {"label": "Market Overview", "keywords": ["market overview", "nifty", "banknifty", "breadth", "indices"], "purpose": "Benchmark indices, market breadth, top gainers/losers, and market regime."},
     "/scanner": {"label": "Full Market Scanner", "keywords": ["scanner", "rolling scan", "ltp pass", "universe", "4165"], "purpose": "Automated rolling NSE cash-equity scanner with 14-metric coverage and on-demand refresh controls."},
@@ -33,7 +36,7 @@ ROUTE_DESCRIPTIONS: dict[str, dict[str, Any]] = {
     "/position-protection": {"label": "Positions & Protection", "keywords": ["position protection", "stop loss", "stop-loss", "trailing stop", "target", "protection plan"], "purpose": "Actual Groww holdings protection plans, manual positions, and paper position monotonic trailing-stop monitor."},
     "/sell-opportunities": {"label": "Sell / Exit & Short", "keywords": ["sell", "exit monitoring", "short", "short opportunities"], "purpose": "Actual Groww holdings exit monitoring separated strictly from intraday MIS short setups."},
     "/buy-opportunities": {"label": "Buy Opportunities", "keywords": ["buy", "buy opportunities", "long setups"], "purpose": "Central risk-vetoed intraday long research setups (blocked until economic approval)."},
-    "/desk": {"label": "Intraday Opportunities", "keywords": ["desk", "intraday", "opportunities"], "purpose": "Intraday multi-strategy trading desk and candidate triage."},
+    "/desk": {"label": "Intraday Risk Desk", "keywords": ["desk", "risk desk", "risk veto", "opportunities"], "purpose": "Intraday multi-strategy risk desk and candidate triage."},
     "/paper-trading": {"label": "Paper Trading", "keywords": ["paper trading", "simulator", "virtual"], "purpose": "Independent conservative paper trading simulator strictly isolated from Groww."},
     "/journal": {"label": "Trade Journal", "keywords": ["journal", "trade journal", "manual trade"], "purpose": "Manual actual trade logging and post-trade review journal."},
     "/alerts": {"label": "Alerts & Watchlists", "keywords": ["alerts", "notifications", "watchlists", "notification centre"], "purpose": "Alert history, proactive insights, watchlists, and alert rules."},

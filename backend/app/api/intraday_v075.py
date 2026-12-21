@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.ai.provider_router import ai_provider_router
+from app.ai.provider_router import get_provider_status_summary
 from app.ai.proactive_monitor import proactive_monitor_worker
 from app.config import IST
 from app.database import check_db_health, get_db
@@ -182,17 +182,15 @@ def _analyze_opening_range_and_markers(
                 session_label="Regular Session (1m)",
                 reason=f"Incomplete 1m opening range ({len(or_1m)}/15 bars).",
             )
-    highs = [b.high for b in session_bars]
-    lows = [b.low for b in session_bars]
     closes = [b.close for b in session_bars]
     vols = [int(b.volume or 0) for b in session_bars]
 
-    vwap_s = compute_vwap(highs, lows, closes, vols)
+    vwap_s = compute_vwap(session_bars)
     ema9_s = compute_ema(closes, 9)
     ema21_s = compute_ema(closes, 21)
     ema50_s = compute_ema(closes, 50)
     rsi14_s = compute_rsi(closes, 14)
-    atr14_s = compute_atr(highs, lows, closes, 14)
+    atr14_s = compute_atr(session_bars, 14)
 
     last_bar = session_bars[-1]
     last_comp = completed_bars[-1] if completed_bars else None
@@ -809,9 +807,10 @@ def get_system_health_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]
     approved_models = sum(1 for m in active_models if m.approval_status == "ECONOMICALLY VALIDATED")
     drift_blocked = sum(1 for m in active_models if "DRIFT" in str(m.approval_status or "").upper())
 
-    ai_status = ai_provider_router.get_status_summary(db) if hasattr(ai_provider_router, "get_status_summary") else {}
-    ai_connected = bool((ai_status.get("active_provider") or {}).get("connected", False))
-    ai_name = (ai_status.get("active_provider") or {}).get("provider", "UNKNOWN")
+    ai_status = get_provider_status_summary(db)
+    ai_banner = ai_status.get("banner") or {}
+    ai_connected = str(ai_banner.get("connection") or "").upper() == "CONNECTED"
+    ai_name = f"{ai_banner.get('ai_provider', 'UNKNOWN')} ({ai_banner.get('model', '—')})"
 
     token_exp = conn.token_expires_at if conn else None
     token_expired = bool(

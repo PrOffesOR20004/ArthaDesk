@@ -157,15 +157,12 @@ def run_micro_scalping_walk_forward(
             "trades_count": 0,
         }
 
-    highs = [b.high for b in completed]
-    lows = [b.low for b in completed]
     closes = [b.close for b in completed]
-    vols = [int(b.volume or 0) for b in completed]
 
-    vwap = compute_vwap(highs, lows, closes, vols)
+    vwap = compute_vwap(completed)
     ema5 = compute_ema(closes, 5)
     ema13 = compute_ema(closes, 13)
-    atr = compute_atr(highs, lows, closes, 14)
+    atr = compute_atr(completed, 14)
 
     # Chronological 60/40 walk-forward split (strictly no shuffling, no look-ahead)
     split_idx = int(len(completed) * 0.6)
