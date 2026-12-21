@@ -405,6 +405,36 @@ export function PersonalDashboard() {
         <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">{error}</div>
       )}
 
+      {/* MY ACTUAL OPEN GROWW INTRADAY TRADES (Reconciliation Strip) */}
+      <Card className="p-3.5 border-sky-500/25 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono font-bold uppercase text-sky-400">MY ACTUAL OPEN GROWW INTRADAY TRADES</span>
+            <StatusBadge
+              label={`RECONCILIATION: ${portfolio?.reconciliation_status || "STALE"}`}
+              tone={portfolio?.reconciliation_status === "SYNCED" ? "bull" : "warn"}
+            />
+            <span className="font-mono text-slate-300">
+              Open: <strong>{openPositions.length}</strong> · Closed Today: <strong>{closedPositions.length}</strong>
+            </span>
+          </div>
+          <div className="text-[11px] text-slate-400 font-mono">
+            Last Broker Sync: {formatIST(portfolio?.last_portfolio_sync_at)} ·{" "}
+            {portfolio?.verified_margins?.mis_balance_available
+              ? `Verified Groww MIS Free Cash: ${formatINR(portfolio.verified_margins.mis_balance_available)} (Clear Cash: ${formatINR(portfolio.verified_margins.clear_cash)})`
+              : "Sync Groww to verify free cash & margins"}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/intraday"
+            className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-500"
+          >
+            Open Intraday Command Centre →
+          </Link>
+        </div>
+      </Card>
+
       {/* SECTION 1: MY PORTFOLIO (Actual Groww Financial Summary) */}
       <section aria-label="My Portfolio">
         <div className="mb-2 flex items-center justify-between">

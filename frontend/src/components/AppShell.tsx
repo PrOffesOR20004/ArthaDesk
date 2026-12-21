@@ -65,10 +65,12 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "TRADING",
     items: [
-      { href: "/desk", label: "Intraday Opportunities", icon: <Crosshair className="h-4 w-4" /> },
+      { href: "/intraday", label: "Intraday Command Centre", icon: <Crosshair className="h-4 w-4" /> },
+      { href: "/market-open", label: "Market Open & Candle Lab", icon: <CandleIcon className="h-4 w-4" /> },
+      { href: "/desk", label: "Intraday Risk Desk", icon: <TrendingUp className="h-4 w-4" /> },
       { href: "/buy-opportunities", label: "Buy Opportunities", icon: <TrendingUp className="h-4 w-4" /> },
       { href: "/sell-opportunities", label: "Sell / Exit & Short", icon: <TrendingDown className="h-4 w-4" /> },
-      { href: "/position-protection", label: "Positions & Protection", icon: <ShieldCheck className="h-4 w-4" /> },
+      { href: "/position-protection", label: "My Actual Positions", icon: <ShieldCheck className="h-4 w-4" /> },
       { href: "/portfolio", label: "Portfolio", icon: <Briefcase className="h-4 w-4" /> },
       { href: "/paper-trading", label: "Paper Trading", icon: <Wallet className="h-4 w-4" /> },
       { href: "/journal", label: "Trade Journal", icon: <BookOpen className="h-4 w-4" /> },
@@ -91,6 +93,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "SYSTEM",
     items: [
+      { href: "/system-health", label: "System Health", icon: <Activity className="h-4 w-4" /> },
       { href: "/groww-connection", label: "Groww Connection", icon: <Database className="h-4 w-4" /> },
       { href: "/data-accuracy", label: "Data Health", icon: <CheckCircle2 className="h-4 w-4" /> },
       { href: "/daily-ops", label: "Daily Ops", icon: <Gauge className="h-4 w-4" /> },

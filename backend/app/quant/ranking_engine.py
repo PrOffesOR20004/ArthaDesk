@@ -166,6 +166,19 @@ def build_whole_market_ranking(
             else (ml_short.get("approval_status") if ml_short else "MODEL NOT VALIDATED")
         )
 
+        model_econ_approved = ml_status == "ECONOMICALLY VALIDATED"
+        strategy_econ_approved = False  # 0/20 strategies economically validated; never manufacture approval
+        actionable_approved = model_econ_approved and strategy_econ_approved
+
+        if dec.get("direction_bias") == "BUY":
+            order_action_label = "BUY_OPEN_LONG" if actionable_approved else "WATCH_LONG_UNAPPROVED"
+        else:
+            order_action_label = (
+                ("OPEN_SHORT" if actionable_approved else "WATCH_SHORT_UNAPPROVED")
+                if short_elig["eligible_for_paper_short"]
+                else "BLOCKED"
+            )
+
         card = {
             "symbol": sym,
             "company_name": dec.get("company_name"),
@@ -179,8 +192,10 @@ def build_whole_market_ranking(
             "provider": dec.get("provider"),
             "observation_timestamp": ts,
             "market_regime": nifty_regime,
-            "live_actionable": False if active_mode != "GROWW_LIVE" else bool(dec.get("live_actionable", False)),
-            "order_action": "BUY_OPEN_LONG" if dec.get("direction_bias") == "BUY" else ("OPEN_SHORT" if short_elig["eligible_for_paper_short"] else "BLOCKED"),
+            "live_actionable": False,
+            "actionable_recommendation": actionable_approved,
+            "strategy_approval_status": "ECONOMICALLY VALIDATED" if strategy_econ_approved else "NOT VALIDATED (RESEARCH ONLY)",
+            "order_action": order_action_label,
             "long_strategy_hits": long_hits,
             "short_strategy_hits": short_hits,
             "short_eligibility": short_elig,
@@ -203,12 +218,17 @@ def build_whole_market_ranking(
         elif dec.get("classification") == "NO TRADE":
             no_trade.append(card)
         elif dec.get("classification") in ("CONSIDER", "WATCH") and (dec.get("composite_score") or 0) > 0:
-            if dec.get("classification") == "CONSIDER" or long_hits:
+            # Strict v0.7.5 governance: only economically approved models + strategies enter best_buy;
+            # unapproved setups stay strictly in watchlist (never misleadingly promoted as BUY_LONG!).
+            if actionable_approved and (dec.get("classification") == "CONSIDER" or long_hits):
                 best_buy.append(card)
             else:
                 watchlist.append(card)
         elif (dec.get("composite_score") or 0) <= -20 and short_elig["eligible_for_paper_short"] and (short_hits or dec.get("direction_bias") == "SELL"):
-            best_short.append(card)
+            if actionable_approved:
+                best_short.append(card)
+            else:
+                watchlist.append(card)
         elif dec.get("classification") == "AVOID":
             avoid_today.append(card)
         else:

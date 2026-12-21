@@ -196,10 +196,12 @@ def get_authoritative_candidates(
     max_risk_pct = float(settings_row.max_risk_per_trade_pct) if (settings_row and settings_row.max_risk_per_trade_pct) else 1.0
 
     ranking = build_whole_market_ranking(db, mode=active_mode, stage=1, interval=interval)
-    buckets = ranking.get("buckets") or {}
+    buckets = ranking.get("rankings") or ranking.get("buckets") or {}
     # Deduplicate all cards across ranking buckets by symbol
     raw_by_sym: dict[str, dict[str, Any]] = {}
-    for b_items in buckets.values():
+    for b_key, b_items in buckets.items():
+        if b_key in ("existing_holdings_action_required", "holdings_requiring_review"):
+            continue
         if isinstance(b_items, list):
             for c in b_items:
                 sym = c.get("symbol")
@@ -216,15 +218,21 @@ def get_authoritative_candidates(
         for card in raw_by_sym.values()
     ]
 
+    # Strict v0.7.5 Governance Barrier (Sections 8, 9 & 22.15-16):
+    # Unapproved models ("MODEL NOT VALIDATED") and unapproved rule matches MUST NEVER enter actionable
+    # buy_candidates / short_candidates — they route strictly to watch_candidates with explicit gate notices.
     buy_candidates = [
         p for p in all_plans
-        if p["direction"] == "LONG" and p["status"] in ("RISK APPROVED", "PAPER ELIGIBLE", "RULES CONFIRMED", "MODEL NOT VALIDATED")
+        if p["direction"] == "LONG" and p["status"] in ("RISK APPROVED", "PAPER ELIGIBLE")
     ]
     short_candidates = [
         p for p in all_plans
-        if p["direction"] == "SHORT" and p["status"] in ("RISK APPROVED", "PAPER ELIGIBLE", "RULES CONFIRMED", "MODEL NOT VALIDATED")
+        if p["direction"] == "SHORT" and p["status"] in ("RISK APPROVED", "PAPER ELIGIBLE")
     ]
-    watch_candidates = [p for p in all_plans if p["status"] in ("WATCH", "SETUP DETECTED", "DISCOVERED")]
+    watch_candidates = [
+        p for p in all_plans
+        if p["status"] in ("WATCH", "SETUP DETECTED", "DISCOVERED", "RULES CONFIRMED", "MODEL NOT VALIDATED")
+    ]
     rejected_by_risk = [p for p in all_plans if p["status"] in ("REJECTED BY RISK", "STALE DATA", "INSUFFICIENT DATA")]
     no_trade = [p for p in all_plans if p["status"] == "NO TRADE"]
 
