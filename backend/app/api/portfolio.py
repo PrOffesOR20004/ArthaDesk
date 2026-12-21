@@ -20,6 +20,7 @@ from app.services.portfolio_service import (
     sync_groww_portfolio_readonly,
 )
 from app.services.position_reconciliation import position_reconciliation_tracker
+from app.services.position_surveillance import position_surveillance_engine
 
 router = APIRouter(prefix="/api/v1/portfolio", tags=["Actual Groww Portfolio (Read-Only)"])
 
@@ -89,6 +90,24 @@ def portfolio_reconciliation_status(db: Session = Depends(get_db)) -> dict[str, 
         "holdings_count": dash["summary"]["holdings_count"],
         "live_order_execution_enabled": False,
     }
+
+
+@router.get("/surveillance")
+async def portfolio_surveillance(
+    sync_broker: bool = False,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return real-time position surveillance for MY ACTUAL OPEN GROWW INTRADAY TRADES."""
+    return await position_surveillance_engine.evaluate_all_actual_positions(db, sync_broker=sync_broker)
+
+
+@router.post("/surveillance/run")
+async def trigger_portfolio_surveillance(
+    sync_broker: bool = True,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Trigger immediate broker reconciliation + position surveillance evaluation (strictly read-only)."""
+    return await position_surveillance_engine.evaluate_all_actual_positions(db, sync_broker=sync_broker)
 
 
 @router.post("/sync")

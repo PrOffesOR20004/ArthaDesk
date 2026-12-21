@@ -22,6 +22,7 @@ from app.providers.groww.live_service import groww_live_service
 from app.providers.groww.instruments import seed_reference_instruments
 from app.services.analytics_service import seed_initial_workspace_data
 from app.services.paper_trading import get_or_create_default_paper_account
+from app.services.position_surveillance import position_surveillance_engine
 from app.services.universe_scanner import ensure_verified_instrument_metadata, universe_rolling_scanner
 
 configure_logging()
@@ -51,11 +52,13 @@ async def lifespan(_app: FastAPI):
     demo_feed_poller.start()
     groww_live_service.start()
     universe_rolling_scanner.start()
+    position_surveillance_engine.start()
     proactive_monitor_worker.start()
     try:
         yield
     finally:
         await proactive_monitor_worker.stop()
+        await position_surveillance_engine.stop()
         await universe_rolling_scanner.stop()
         await groww_live_service.stop()
         await demo_feed_poller.stop()
