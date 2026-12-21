@@ -589,8 +589,11 @@ async def get_intraday_command_centre(
     # Section E: Today's actual vs paper performance strictly separated
     recon_positions = (portfolio.get("reconciliation") or {}).get("reconciled_positions") or []
     closed_actual = portfolio.get("closed_positions") or []
-    gross_realised = sum(Decimal(str(c.get("realised_pnl") or "0")) for c in closed_actual)
-    est_charges_total = sum(Decimal(str(r.get("estimated_charges") or "0")) for r in recon_positions if r.get("status") == "CLOSED")
+    gross_realised = sum((Decimal(str(c.get("realised_pnl") or "0")) for c in closed_actual), Decimal("0.00"))
+    est_charges_total = sum(
+        (Decimal(str(r.get("estimated_charges") or "0")) for r in recon_positions if r.get("status") == "CLOSED"),
+        Decimal("0.00"),
+    )
     wins = sum(1 for c in closed_actual if Decimal(str(c.get("realised_pnl") or "0")) > 0)
     losses = sum(1 for c in closed_actual if Decimal(str(c.get("realised_pnl") or "0")) < 0)
     win_rate = round(wins / len(closed_actual) * 100.0, 1) if closed_actual else None

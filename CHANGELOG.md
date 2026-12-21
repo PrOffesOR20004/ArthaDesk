@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## [0.7.5] - 2026-12-21 (Branch `feature/v0.7.5-production-repair`, Tag `v0.7.4.1-pre-v0.7.5` frozen at `f1aaad6`)
+### Critical Production Repair & Intraday Intelligence Upgrade (Permanently Read-Only `LIVE_ORDER_EXECUTION_ENABLED=false`)
+- **Eliminated Both React `Maximum update depth exceeded` Crashes (`frontend/src/lib/dataMode.tsx`, `AppShell.tsx`, `CandlestickChart.tsx`, `PersonalDashboard.tsx`, `stock/[symbol]/page.tsx`, `desk/page.tsx`):**
+  - Moved high-frequency `GROWW_WS_TICK` state into an isolated `200ms`-batched external `LiveTickStore` (`useSyncExternalStore` via `useLiveTicks()` / `useSymbolTick()`), memoized `DataModeContext.Provider`, added strict tick equality checking, bounded exponential WS backoff (`2s -> 30s`), and duplicate-socket prevention.
+  - Extracted `<ISTClock />` into a `React.memo` leaf component so 1s IST ticks never re-render `AppShellInner` or `{children}`.
+  - Replaced inline object `levels` dependency in `CandlestickChart` with primitive `levelsKey` + ref and added `scrollIntoView` to Desk `Load Plan`.
+  - Added automated Vitest + React Testing Library regression suite (`frontend/src/__tests__/react_stability.test.tsx`: `3/3` passing).
+- **Repaired Groww Live Data & Authoritative Position Reconciliation (`backend/app/services/position_reconciliation.py`, `portfolio_service.py`, `client.py`, `api/portfolio.py`):**
+  - Implemented non-destructive read-only reconciliation preserving verified DB snapshots on 401/403/500/malformed broker responses while cleanly distinguishing genuine HTTP 200 empty `[]` responses.
+  - Fixed cross-exchange (BSE + NSE) ISIN netting and deduplicated repeated Groww cross-exchange `realised_pnl` (verified live on real `2026-12-21` trades: `6` raw legs -> `4` MIS closed trades `DRREDDY`, `HAL`, `INFY`, `IVALUE`, exact `-₹79.20` gross instead of double-counted `-₹141.90`).
+  - Integrated verified read-only `GET /v1/margins/detail/user` (`clear_cash = ₹1,620.96`, `mis_balance_available = ₹1,488.62`) and `GET /v1/order/list` (`8` executed orders on `2026-12-21`, ignoring unfilled orders).
+- **Real-Time Position Surveillance & Deduplicated 6-State Alerts (`backend/app/services/position_surveillance.py`, `main.py`):**
+  - Added lifespan surveillance engine with 30s live-session broker auto-sync, 7 deterministic actions (`HOLD | EXIT REVIEW | REDUCE EXPOSURE REVIEW | STOP-LOSS AT RISK | TARGET REACHED | DATA STALE | BROKER RECONCILIATION REQUIRED`), stale-price false-alert suppression, 5m deduplication, and truthful 6-state delivery tracking.
+- **New Pages & Micro-Scalping Research (`backend/app/api/intraday_v075.py`, `backend/app/quant/micro_scalping.py`, `/intraday`, `/market-open`, `/system-health`):**
+  - Built **Intraday Command Centre** (`/intraday`), **Market Open & Candle Lab** (`/market-open`), and **System Health & Operational Diagnostics** (`/system-health`) with 15-service truthful status & trace IDs.
+  - Built 1–2m `MICRO-SCALPING` chronological walk-forward engine tested on 11,250 real Groww 1m candles (`0` approved after NSE charges + spread + slippage; `live_actionable = false`).
+- **Forensic Incident Investigations & Strict Governance Gates (`candidate_service.py`, `ranking_engine.py`, `docs/v075/`):**
+  - Reconstructed `BELRISE` missed opportunity (`2026-12-21` ORH `₹261.81` breakout at `09:45 IST` missed due to Stage C/D candle/deep-quote bottleneck) and `DRREDDY` losing trade (`-₹3.20` gross / `-₹15.47` est. net after `₹12.27` charges on qty=1; blocked unapproved models/strategies from ever entering `buy_candidates` / `BUY_OPEN_LONG`).
+  - Authored all 17 `docs/v075/*.md` deliverables and verified `117/117` backend pytest, `3/3` frontend Vitest, `37/37` Next.js production build, and `5/5` Headless Chrome CDP routes (`0` errors, `0` overflow).
+
 ## [0.7.4.1] - 2026-12-20 (Branch `feature/v0.7.4.1-intelligence`, Tag `v0.7.4-pre-hardening` frozen at `259bb62`)
 ### Added & Hardened — FCC-First Primary AI Gateway, Live SSE Streaming, Direct Auto-Navigation, 17-Route Page Context, Morning Briefing, Quant/Model/Intraday Intelligence, Deterministic Sizing, Diagnostics + Antigravity Handoff & Freshness-Gated Proactive Monitoring
 - **FCC-First Primary AI Gateway (`backend/app/ai/providers/fcc_provider.py`, `provider_router.py`):**
