@@ -19,6 +19,7 @@ from app.services.portfolio_service import (
     import_tradebook_csv,
     sync_groww_portfolio_readonly,
 )
+from app.services.position_reconciliation import position_reconciliation_tracker
 
 router = APIRouter(prefix="/api/v1/portfolio", tags=["Actual Groww Portfolio (Read-Only)"])
 
@@ -71,6 +72,23 @@ def portfolio_import_tradebook_csv(req: TradebookCsvImportRequest, db: Session =
         return import_tradebook_csv(db, req.csv_text)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/reconciliation")
+def portfolio_reconciliation_status(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Return authoritative Groww position reconciliation status, margins, diff events, and open/closed trades."""
+    dash = get_portfolio_dashboard(db)
+    return {
+        "reconciliation_status": dash["reconciliation_status"],
+        "last_portfolio_sync_at": dash["last_portfolio_sync_at"],
+        "broker_connected": dash["broker_connected"],
+        "reconciliation": dash["reconciliation"],
+        "verified_margins": dash["verified_margins"],
+        "open_positions": dash["open_positions"],
+        "closed_positions": dash["closed_positions"],
+        "holdings_count": dash["summary"]["holdings_count"],
+        "live_order_execution_enabled": False,
+    }
 
 
 @router.post("/sync")

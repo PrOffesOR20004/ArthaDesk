@@ -34,6 +34,10 @@ from app.quant.exit_intelligence import evaluate_exit_intelligence
 from app.quant.indicators import compute_ema, compute_rsi
 from app.security import decrypt_secret
 from app.services.data_mode import CANDLE_SOURCES_BY_MODE, OBSERVATION_SOURCES_BY_MODE, get_active_data_mode
+from app.services.position_reconciliation import (
+    position_reconciliation_tracker,
+    sync_and_reconcile_groww_portfolio,
+)
 
 
 def _q2(val: Decimal) -> Decimal:
@@ -610,126 +614,8 @@ def evaluate_holding_review(db: Session) -> dict[str, Any]:
 
 
 async def sync_groww_portfolio_readonly(db: Session) -> dict[str, Any]:
-    """Fetch read-only Holdings & Positions from Groww API and persist snapshots."""
-    conn = db.query(BrokerConnection).filter_by(provider="groww").first()
-    if not conn:
-        conn = BrokerConnection(provider="groww", status="DISCONNECTED")
-        db.add(conn)
-        db.flush()
-
-    token = decrypt_secret(conn.encrypted_access_token) or (get_settings().groww_access_token or "").strip()
-    if not token:
-        raise ProviderError(
-            code="CREDENTIALS_MISSING",
-            message="Groww API is not connected. Configure your Groww token in Groww API & Health (/groww-connection) or .env first.",
-            http_status=401,
-            category="CREDENTIALS_MISSING",
-        )
-
-    client = GrowwAPIClient(access_token=token)
-    try:
-        raw_holdings = await client.get_holdings()
-        raw_positions = await client.get_positions(segment="CASH")
-    except ProviderError as exc:
-        conn.last_error = exc.message
-        diag = dict(conn.diagnostics or {})
-        diag["last_error_category"] = exc.category
-        conn.diagnostics = diag
-        db.add(
-            ProviderHealthLog(
-                provider="groww",
-                component="portfolio",
-                status="DOWN",
-                message=f"[{exc.category}] {exc.message}",
-            )
-        )
-        db.commit()
-        raise
-    now = datetime.now(timezone.utc)
-
-    # Preserve user-configured stop/target/thesis per symbol before refreshing broker snapshot
-    existing_h_meta = {
-        h.trading_symbol: (h.configured_stop_loss, h.configured_target, h.original_strategy, h.original_thesis)
-        for h in db.query(ActualGrowwHolding).all()
-    }
-    existing_p_meta = {
-        p.trading_symbol: (p.configured_stop_loss, p.configured_target, p.original_strategy, p.original_thesis)
-        for p in db.query(ActualGrowwPosition).all()
-    }
-
-    db.query(ActualGrowwHolding).delete()
-    db.query(ActualGrowwPosition).delete()
-
-    for h in raw_holdings:
-        sym = str(h.get("trading_symbol") or "").upper()
-        if not sym:
-            continue
-        sl, tgt, strat, thesis = existing_h_meta.get(sym, (None, None, None, None))
-        db.add(
-            ActualGrowwHolding(
-                trading_symbol=sym,
-                exchange=str(h.get("exchange") or "NSE").upper(),
-                isin=h.get("isin"),
-                quantity=int(h.get("quantity") or 0),
-                t1_quantity=int(h.get("t1_quantity") or 0),
-                average_price=Decimal(str(h.get("average_price") or "0")),
-                configured_stop_loss=sl,
-                configured_target=tgt,
-                original_strategy=strat,
-                original_thesis=thesis,
-                source="groww_readonly_sync",
-                synced_at=now,
-            )
-        )
-
-    for p in raw_positions:
-        sym = str(p.get("trading_symbol") or "").upper()
-        if not sym:
-            continue
-        sl, tgt, strat, thesis = existing_p_meta.get(sym, (None, None, None, None))
-        db.add(
-            ActualGrowwPosition(
-                trading_symbol=sym,
-                exchange=str(p.get("exchange") or "NSE").upper(),
-                segment=str(p.get("segment") or "CASH").upper(),
-                product=str(p.get("product") or "MIS").upper(),
-                quantity=int(p.get("quantity") or 0),
-                average_price=Decimal(str(p.get("net_price") or p.get("average_price") or "0")),
-                realised_pnl=Decimal(str(p["realised_pnl"])) if p.get("realised_pnl") is not None else None,
-                configured_stop_loss=sl,
-                configured_target=tgt,
-                original_strategy=strat,
-                original_thesis=thesis,
-                source="groww_readonly_sync",
-                synced_at=now,
-            )
-        )
-
-    conn.last_portfolio_sync_at = now
-    conn.last_verified_at = now
-    conn.entitlement_portfolio = True
-    conn.status = "CONNECTED"
-    conn.last_error = None
-    diag = dict(conn.diagnostics or {})
-    diag["last_auth_success_at"] = now.isoformat()
-    diag["last_error_category"] = None
-    diag["portfolio"] = f"OK ({len(raw_holdings)} holdings, {len(raw_positions)} positions)"
-    conn.diagnostics = diag
-    db.add(
-        ProviderHealthLog(
-            provider="groww",
-            component="portfolio",
-            status="HEALTHY",
-            message=f"Read-only Groww portfolio synced: {len(raw_holdings)} holdings, {len(raw_positions)} positions.",
-        )
-    )
-    db.commit()
-    return {
-        "holdings_synced": len(raw_holdings),
-        "positions_synced": len(raw_positions),
-        "synced_at": now.isoformat(),
-        "domain_label": "ACTUAL_GROWW_READONLY",
-    }
+    """Fetch read-only Holdings, Positions, Orders & Margins from Groww API via authoritative reconciliation service."""
+    return await sync_and_reconcile_groww_portfolio(db)
 
 
 def get_portfolio_dashboard(db: Session) -> dict[str, Any]:
@@ -1094,11 +980,20 @@ def get_portfolio_dashboard(db: Session) -> dict[str, Any]:
     paper_trades_cnt = db.query(PaperTrade).count()
 
     conn = db.query(BrokerConnection).filter_by(provider="groww").first()
+    recon_snap = position_reconciliation_tracker.snapshot(db)
+    persisted_margins = (conn.diagnostics or {}).get("margins") if (conn and isinstance(conn.diagnostics, dict)) else None
+    verified_margins = recon_snap.get("margins") or persisted_margins
     return {
         "domain_label": "ACTUAL_GROWW_PORTFOLIO",
         "broker_connected": bool(conn and conn.status == "CONNECTED"),
         "live_quotes_entitled": bool(conn and conn.entitlement_live_data),
         "last_portfolio_sync_at": conn.last_portfolio_sync_at.isoformat() if (conn and conn.last_portfolio_sync_at) else None,
+        "reconciliation_status": recon_snap["reconciliation_status"],
+        "reconciliation": {
+            **recon_snap,
+            "margins": verified_margins,
+        },
+        "verified_margins": verified_margins,
         "summary": {
             "holdings_count": len(holdings_out),
             "positions_count": len(positions_out),

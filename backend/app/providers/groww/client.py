@@ -1109,16 +1109,69 @@ class GrowwAPIClient(MarketDataProvider):
     async def get_holdings(self) -> list[dict[str, Any]]:
         data = await self._request("GET", "/v1/holdings/user")
         payload = data.get("payload", data)
+        if not isinstance(payload, (dict, list)):
+            raise ProviderError(
+                "MALFORMED_HOLDINGS_RESPONSE",
+                "Groww /v1/holdings/user returned a malformed payload.",
+                http_status=502,
+                category="PROVIDER_OUTAGE",
+            )
         holdings = payload.get("holdings") if isinstance(payload, dict) else payload
-        return list(holdings) if isinstance(holdings, list) else []
+        if not isinstance(holdings, list):
+            raise ProviderError(
+                "MALFORMED_HOLDINGS_RESPONSE",
+                "Groww /v1/holdings/user payload missing 'holdings' list.",
+                http_status=502,
+                category="PROVIDER_OUTAGE",
+            )
+        return list(holdings)
 
     async def get_positions(self, segment: str = "CASH") -> list[dict[str, Any]]:
         data = await self._request(
             "GET", "/v1/positions/user", params={"segment": segment.upper()}
         )
         payload = data.get("payload", data)
+        if not isinstance(payload, (dict, list)):
+            raise ProviderError(
+                "MALFORMED_POSITIONS_RESPONSE",
+                "Groww /v1/positions/user returned a malformed non-JSON-object/list payload.",
+                http_status=502,
+                category="PROVIDER_OUTAGE",
+            )
         positions = payload.get("positions") if isinstance(payload, dict) else payload
-        return list(positions) if isinstance(positions, list) else []
+        if not isinstance(positions, list):
+            raise ProviderError(
+                "MALFORMED_POSITIONS_RESPONSE",
+                "Groww /v1/positions/user payload missing 'positions' list.",
+                http_status=502,
+                category="PROVIDER_OUTAGE",
+            )
+        return list(positions)
+
+    async def get_margins(self) -> dict[str, Any]:
+        """Read-only fetch of user funds/margins via GET /v1/margins/detail/user."""
+        data = await self._request("GET", "/v1/margins/detail/user")
+        payload = data.get("payload", data)
+        if not isinstance(payload, dict):
+            raise ProviderError(
+                "MALFORMED_MARGINS_RESPONSE",
+                "Groww /v1/margins/detail/user returned a malformed payload.",
+                http_status=502,
+                category="PROVIDER_OUTAGE",
+            )
+        eq = payload.get("equity_margin_details") or {}
+        return {
+            "clear_cash": _to_decimal(payload.get("clear_cash")),
+            "net_margin_used": _to_decimal(payload.get("net_margin_used")),
+            "brokerage_and_charges": _to_decimal(payload.get("brokerage_and_charges")),
+            "collateral_available": _to_decimal(payload.get("collateral_available")),
+            "cnc_balance_available": _to_decimal(eq.get("cnc_balance_available")),
+            "mis_balance_available": _to_decimal(eq.get("mis_balance_available")),
+            "cnc_margin_used": _to_decimal(eq.get("cnc_margin_used")),
+            "mis_margin_used": _to_decimal(eq.get("mis_margin_used")),
+            "raw_payload": payload,
+            "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        }
 
     async def get_order_list(
         self, segment: str = "CASH", page: int = 0, page_size: int = 100
