@@ -18,10 +18,13 @@ import { CandlestickChart } from "@/components/CandlestickChart";
 import { Card, DataSourceBadge, StatusBadge } from "@/components/ui";
 
 const SCANNER_TABS = [
-  "BUY WATCHLIST",
-  "SHORT WATCHLIST",
-  "BREAKOUT DEVELOPING",
-  "BREAKDOWN DEVELOPING",
+  "TOP LONG WATCHLIST",
+  "TOP SHORT WATCHLIST",
+  "OPENING RANGE BREAKOUT",
+  "OPENING RANGE BREAKDOWN",
+  "VWAP RECLAIM",
+  "VWAP BREAKDOWN",
+  "HIGH RELATIVE VOLUME",
   "MOMENTUM",
   "REVERSAL WATCH",
   "AVOID",
@@ -32,7 +35,7 @@ export default function IntradayCommandCentrePage() {
   const { mode, version } = useDataMode();
   const [selectedSymbol, setSelectedSymbol] = useState("RELIANCE");
   const [timeframe, setTimeframe] = useState<"1m" | "5m">("5m");
-  const [activeBucket, setActiveBucket] = useState<(typeof SCANNER_TABS)[number]>("BUY WATCHLIST");
+  const [activeBucket, setActiveBucket] = useState<(typeof SCANNER_TABS)[number]>("OPENING RANGE BREAKOUT");
   const [data, setData] = useState<any>(null);
   const [microScalp, setMicroScalp] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -226,7 +229,22 @@ export default function IntradayCommandCentrePage() {
                   <div className="text-rose-400">SL: {pos.stop_loss ? formatINR(pos.stop_loss) : "UNSET"}</div>
                   <div className="text-emerald-400">TGT: {pos.target_price ? formatINR(pos.target_price) : "UNSET"}</div>
                 </div>
-                <p className="text-[11px] text-slate-300 bg-slate-800/70 rounded px-2.5 py-1.5">{pos.reason}</p>
+                <p className="text-[11px] text-slate-300 bg-slate-800/70 rounded px-2.5 py-1.5">
+                  {pos.briefing ? (
+                    <>
+                      <strong>What happened:</strong> {pos.briefing.what_happened}{" "}
+                      <strong>Why:</strong> {pos.briefing.why_it_matters}{" "}
+                      <strong>Monitor next:</strong> {pos.briefing.what_to_monitor_next}
+                    </>
+                  ) : (
+                    pos.reason
+                  )}
+                </p>
+                {pos.estimated_charges != null && (
+                  <div className="text-[10px] font-mono text-slate-400">
+                    Est. Charges: {formatINR(pos.estimated_charges)} · Est. Net P&amp;L: {pos.estimated_net_pnl != null ? formatINR(pos.estimated_net_pnl) : "—"} (indicative)
+                  </div>
+                )}
                 <div className="flex flex-wrap justify-between text-[10px] font-mono text-slate-500">
                   <span>Source: {pos.price_source} · Price TS: {formatIST(pos.last_price_timestamp)}</span>
                   <span>Broker Sync: {formatIST(pos.last_broker_sync_timestamp)}</span>
@@ -391,8 +409,11 @@ export default function IntradayCommandCentrePage() {
         )}
       </Card>
 
-      {/* SECTION C: LIVE INTRADAY STOCK SCANNER (8 HONEST BUCKETS) */}
+      {/* SECTION C: LIVE INTRADAY STOCK SCANNER (11 HONEST SECTIONS) */}
       <Card className="p-4 space-y-3">
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 font-medium">
+          {secC?.governance_banner || "NO APPROVED LIVE TRADE SIGNAL — 0/24 ML models, 0/20 intraday strategies & 0/2 micro-scalping strategies economically approved. Research watchlists only."}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
@@ -454,6 +475,7 @@ export default function IntradayCommandCentrePage() {
                 </div>
                 <div className="text-[11px] text-slate-400">
                   {item.vwap_relationship} · RelVol {item.relative_volume ?? "N/A"}x · {item.candle_confirmation} · Liq: {item.liquidity_status}
+                  {item.breakeven_after_costs_qty1_pct != null && ` · Qty-1 Breakeven: +${item.breakeven_after_costs_qty1_pct}% (₹${item.breakeven_after_costs_qty1_inr})`}
                 </div>
                 {item.reasons_supporting?.[0] && (
                   <div className="text-[11px] text-emerald-300/90">For: {item.reasons_supporting[0]}</div>

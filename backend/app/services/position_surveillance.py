@@ -33,6 +33,7 @@ from app.models.tables import (
     UserSetting,
 )
 from app.providers.groww.feed import groww_feed_manager, stream_hub
+from app.quant.costs import calculate_roundtrip_charges
 from app.quant.data_quality import CandleBar, get_market_phase
 from app.quant.indicators import compute_vwap
 from app.services.analytics_service import emit_alert
@@ -49,7 +50,10 @@ VALID_SURVEILLANCE_ACTIONS: tuple[str, ...] = (
     "EXIT REVIEW",
     "REDUCE EXPOSURE REVIEW",
     "STOP-LOSS AT RISK",
+    "STOP-LOSS CROSSED",
     "TARGET REACHED",
+    "VWAP BREAKDOWN",
+    "MOMENTUM DETERIORATION",
     "DATA STALE",
     "BROKER RECONCILIATION REQUIRED",
 )
@@ -272,14 +276,18 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             "recommended_action": "Check whether volume confirms trend continuation or reversal.",
         })
 
-    # 7. Final authoritative management action (prioritised cleanly)
+    # 7. Final authoritative management action across all 10 Section 11 states
     if stop_crossed:
-        action = "EXIT REVIEW"
+        action = "STOP-LOSS CROSSED"
         state = "STOP_BREACHED"
         reason = (
-            f"EXIT REVIEW — {inp.symbol} crossed protective stop-loss ₹{inp.stop_loss:.2f} (LTP ₹{ltp:.2f}). "
+            f"STOP-LOSS CROSSED / EXIT REVIEW — {inp.symbol} crossed protective stop-loss ₹{inp.stop_loss:.2f} (LTP ₹{ltp:.2f}). "
             "Original trade thesis is invalidated. Check live Groww position before taking manual action."
         )
+        what_happened = f"{inp.symbol} traded at ₹{ltp:.2f}, crossing your predefined stop-loss at ₹{inp.stop_loss:.2f}."
+        why_it_matters = "The original trade thesis and risk boundary are breached."
+        what_to_monitor = "Verify live quote and order book in Groww immediately."
+        spoken = f"{inp.symbol}: Important update. Price has breached your predefined stop level at {inp.stop_loss:.2f} rupees. Please review the position in Groww immediately."
     elif inp.product.upper() == "MIS" and inp.market_is_open and ist_hhmm >= inp.squareoff_hhmm:
         action = "EXIT REVIEW"
         state = "SQUAREOFF_WINDOW"
@@ -287,6 +295,10 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             f"EXIT REVIEW — Intraday MIS square-off cutoff ({inp.squareoff_hhmm} IST) reached at {ist_hhmm} IST. "
             "Close manually in Groww to avoid broker auto-square-off charges."
         )
+        what_happened = f"IST clock reached {ist_hhmm} with open MIS position in {inp.symbol} at ₹{ltp:.2f}."
+        why_it_matters = f"Groww auto-square-off applies after {inp.squareoff_hhmm} IST and incurs extra square-off charges."
+        what_to_monitor = "Confirm manual exit fill in Groww."
+        spoken = f"{inp.symbol}: Intraday square-off window has started. Please review and close your intraday position manually in Groww."
     elif target_reached:
         action = "TARGET REACHED"
         state = "TARGET_HIT"
@@ -294,6 +306,10 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             f"TARGET REACHED — {inp.symbol} reached ₹{inp.target_price:.2f} (LTP ₹{ltp:.2f}, unrealised ₹{unr_pnl:+.2f}). "
             "Review partial/full profit booking or trail protective stop manually in Groww."
         )
+        what_happened = f"{inp.symbol} reached ₹{ltp:.2f}, meeting your target of ₹{inp.target_price:.2f}."
+        why_it_matters = "Planned reward target achieved; unprotected gains can reverse quickly intraday."
+        what_to_monitor = f"Next completed 1-minute candle above/below ₹{inp.target_price:.2f} or VWAP."
+        spoken = f"{inp.symbol}: Target reached at {ltp:.2f} rupees. Your position is currently in profit. Consider reviewing profit booking or tightening your stop in Groww."
     elif stop_approaching:
         action = "STOP-LOSS AT RISK"
         state = "NEAR_STOP"
@@ -301,13 +317,32 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             f"STOP-LOSS AT RISK — {inp.symbol} (₹{ltp:.2f}) is approaching stop-loss ₹{inp.stop_loss:.2f}. "
             "Reassess on next completed candle; do not widen stop-loss."
         )
+        what_happened = f"{inp.symbol} moved to ₹{ltp:.2f}, within 0.35% of your stop-loss at ₹{inp.stop_loss:.2f}."
+        why_it_matters = "Risk buffer is nearly exhausted; a completed close below stop invalidates the trade."
+        what_to_monitor = f"Watch whether the next completed 1-minute candle holds above ₹{inp.stop_loss:.2f}."
+        spoken = f"{inp.symbol}: Caution. Price is approaching your stop-loss at {inp.stop_loss:.2f} rupees. Monitor the next completed candle closely."
     elif vwap_broken and pnl_pct is not None and pnl_pct < -0.5:
-        action = "REDUCE EXPOSURE REVIEW"
+        action = "VWAP BREAKDOWN"
         state = "THESIS_WEAKENING"
         reason = (
-            f"REDUCE EXPOSURE REVIEW — {inp.symbol} lost intraday VWAP ₹{inp.vwap:.2f} with unrealised P&L {pnl_pct:+.2f}%. "
-            "Evaluate reducing size or tightening stop on completed candle confirmation."
+            f"VWAP BREAKDOWN — {inp.symbol} closed on the wrong side of intraday VWAP ₹{inp.vwap:.2f} with unrealised P&L {pnl_pct:+.2f}%. "
+            "Evaluate reducing exposure or reviewing exit on completed candle confirmation."
         )
+        what_happened = f"{inp.symbol} lost intraday VWAP (₹{inp.vwap:.2f}) on a completed candle while unrealised P&L is {pnl_pct:+.2f}%."
+        why_it_matters = "Loss of VWAP indicates institutional intraday control shifted against the trade."
+        what_to_monitor = f"Monitor whether price reclaims VWAP ₹{inp.vwap:.2f} on the next completed candle or breaks lower."
+        spoken = f"{inp.symbol}: The latest completed candle has moved against intraday VWAP. Please review your position and risk level in Groww."
+    elif pnl_pct is not None and pnl_pct <= -1.25:
+        action = "MOMENTUM DETERIORATION"
+        state = "MOMENTUM_WEAK"
+        reason = (
+            f"MOMENTUM DETERIORATION — {inp.symbol} moved {pnl_pct:.2f}% against entry ₹{inp.average_price:.2f}. "
+            "Review exposure and stop-loss placement manually in Groww."
+        )
+        what_happened = f"{inp.symbol} is trading at ₹{ltp:.2f}, down {abs(pnl_pct):.2f}% from entry."
+        why_it_matters = "Adverse intraday momentum is expanding without confirmation of recovery."
+        what_to_monitor = f"Watch next completed 1m/5m candle and stop-loss {f'₹{inp.stop_loss:.2f}' if inp.stop_loss else '(currently unset)'}."
+        spoken = f"{inp.symbol}: Momentum is deteriorating against your entry price. Please review your stop-loss and exposure in Groww."
     else:
         action = "HOLD"
         state = "MONITORING_OK"
@@ -317,6 +352,11 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             f"HOLD — {inp.symbol} at ₹{ltp:.2f} ({pnl_pct:+.2f}%), {vwap_clause}, and {sl_clause}. "
             "Reassess on the next completed candle."
         )
+        what_happened = f"{inp.symbol} is trading at ₹{ltp:.2f} ({pnl_pct:+.2f}% vs entry ₹{inp.average_price:.2f})."
+        why_it_matters = f"{vwap_clause.capitalize()} and {sl_clause}."
+        what_to_monitor = f"Reassess on the next completed 1-minute candle{f' around VWAP ₹{inp.vwap:.2f}' if inp.vwap else ''}."
+        pnl_word = "in profit" if (unr_pnl or 0) >= 0 else "slightly below entry"
+        spoken = f"{inp.symbol}: Your position is currently {pnl_word}. No stop-loss breach detected. Continue monitoring on the next completed candle."
 
     return _build_result(
         inp=inp,
@@ -328,6 +368,10 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
         reason=reason,
         evidence=evidence,
         alerts=alerts,
+        what_happened=what_happened,
+        why_it_matters=why_it_matters,
+        what_to_monitor_next=what_to_monitor,
+        spoken_update=spoken,
     )
 
 
@@ -342,7 +386,25 @@ def _build_result(
     reason: str,
     evidence: list[str],
     alerts: list[dict[str, Any]],
+    what_happened: str | None = None,
+    why_it_matters: str | None = None,
+    what_to_monitor_next: str | None = None,
+    spoken_update: str | None = None,
 ) -> dict[str, Any]:
+    est_charges: float | None = None
+    est_net_pnl: float | None = None
+    if inp.current_ltp is not None and inp.current_ltp > 0 and inp.average_price > 0 and abs(inp.net_quantity) > 0:
+        ch = calculate_roundtrip_charges(
+            entry_price=Decimal(str(round(inp.average_price, 4))),
+            exit_price=Decimal(str(round(inp.current_ltp, 4))),
+            quantity=abs(inp.net_quantity),
+            direction="BUY" if inp.side.upper() in ("BUY", "LONG") else "SELL",
+            product="INTRADAY" if inp.product.upper() == "MIS" else "DELIVERY",
+        )
+        est_charges = round(float(ch.total_charges), 2)
+        if unrealised_pnl is not None:
+            est_net_pnl = round(unrealised_pnl - est_charges, 2)
+
     return {
         "trading_symbol": inp.symbol,
         "exchange": inp.exchange,
@@ -352,6 +414,8 @@ def _build_result(
         "average_entry_price": round(inp.average_price, 2),
         "current_ltp": round(inp.current_ltp, 2) if inp.current_ltp is not None else None,
         "unrealised_pnl": unrealised_pnl,
+        "estimated_charges": est_charges,
+        "estimated_net_pnl": est_net_pnl,
         "pnl_pct": pnl_pct,
         "stop_loss": inp.stop_loss,
         "target_price": inp.target_price,
@@ -369,6 +433,13 @@ def _build_result(
         "last_broker_sync_timestamp": inp.broker_sync_timestamp.astimezone(IST).isoformat() if inp.broker_sync_timestamp else None,
         "monitoring_state": monitoring_state,
         "suggested_action": action,
+        "briefing": {
+            "what_happened": what_happened or reason,
+            "why_it_matters": why_it_matters or (evidence[0] if evidence else "Active risk surveillance condition."),
+            "what_to_monitor_next": what_to_monitor_next or "Verify live Groww quote and next completed candle.",
+            "action": action,
+        },
+        "spoken_update": spoken_update or f"{inp.symbol}: Status is {action.lower()}. Please review your live position in Groww.",
         "reason": reason,
         "evidence": evidence,
         "triggered_alerts": alerts,
@@ -387,7 +458,18 @@ class PositionSurveillanceEngine:
         self.last_error: str | None = None
         self.last_snapshot: dict[str, Any] | None = None
         self._dedup_cache: dict[tuple[str, str], datetime] = {}
+        self._last_material_state: dict[str, tuple[str, str | None]] = {}
         self.delivery_log: deque[dict[str, Any]] = deque(maxlen=100)
+
+    def has_material_state_changed(self, symbol: str, action: str, completed_candle_ts: str | None) -> bool:
+        """Suppress spammy repeated unchanged HOLD updates; fire ONLY on material state or completed-candle transitions."""
+        key = symbol.upper()
+        cur = (action.upper(), completed_candle_ts)
+        prev = self._last_material_state.get(key)
+        if prev == cur and action.upper() == "HOLD":
+            return False
+        self._last_material_state[key] = cur
+        return True
 
     def _is_duplicate_alert(self, symbol: str, event_type: str, now: datetime) -> bool:
         key = (symbol.upper(), event_type.upper())

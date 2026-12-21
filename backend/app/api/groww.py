@@ -229,20 +229,20 @@ def get_groww_status(db: Session = Depends(get_db)) -> dict[str, Any]:
         effective_status = "CONFIGURED_UNVERIFIED"
 
     last_err_cat = diag.get("last_error_category")
-    if effective_status == "CONNECTED":
-        connection_state = "TOKEN VALID"
-    elif effective_status == "DAILY_APPROVAL_REQUIRED" or last_err_cat == "DAILY_APPROVAL_REQUIRED":
+    if effective_status == "DAILY_APPROVAL_REQUIRED" or last_err_cat == "DAILY_APPROVAL_REQUIRED":
         connection_state = "DAILY APPROVAL REQUIRED"
-    elif effective_status == "TOKEN_GENERATING":
-        connection_state = "TOKEN GENERATING"
     elif effective_status == "EXPIRED":
         connection_state = "TOKEN EXPIRED"
+    elif effective_status == "CONNECTED" and not conn.entitlement_live_data and last_err_cat == "MISSING_ENTITLEMENT":
+        connection_state = "ENTITLEMENT MISSING"
+    elif effective_status == "CONNECTED":
+        connection_state = "TOKEN VALID"
     elif effective_status == "ERROR":
         connection_state = "AUTHENTICATION FAILED"
-    elif token_plain or (creds["api_key"] and (creds["api_secret"] or creds["totp_secret"])):
-        connection_state = "CREDENTIALS CONFIGURED"
+    elif effective_status == "CONFIGURED_UNVERIFIED" or token_plain or (creds["api_key"] and (creds["api_secret"] or creds["totp_secret"])):
+        connection_state = "CONFIGURED UNVERIFIED"
     else:
-        connection_state = "AUTHENTICATION FAILED"
+        connection_state = "DISCONNECTED"
 
     last_auth_success_at = diag.get("last_auth_success_at") or (
         conn.last_verified_at.isoformat() if (conn.last_verified_at and conn.status == "CONNECTED") else None
@@ -1127,20 +1127,16 @@ def get_live_dashboard_status(db: Session = Depends(get_db)) -> dict[str, Any]:
 
     if daily_approval_req:
         connection_state = "DAILY APPROVAL REQUIRED"
-    elif conn.status == "CONNECTED" and has_access_token and not token_is_expired:
-        connection_state = "TOKEN VALID"
     elif token_is_expired or conn.status == "EXPIRED":
         connection_state = "TOKEN EXPIRED"
+    elif conn.status == "CONNECTED" and has_access_token and not conn.entitlement_live_data and diag.get("last_error_category") == "MISSING_ENTITLEMENT":
+        connection_state = "ENTITLEMENT MISSING"
+    elif conn.status == "CONNECTED" and has_access_token and not token_is_expired:
+        connection_state = "TOKEN VALID"
     elif conn.status == "ERROR":
         connection_state = "AUTHENTICATION FAILED"
-    elif has_access_token or (has_api_key and (has_api_secret or has_totp_secret)):
-        # Credentials/token exist, but Test Connection has not yet marked the
-        # broker session CONNECTED. Do not mislabel this as DISCONNECTED.
-        connection_state = "CREDENTIALS CONFIGURED"
-    elif conn.status == "CONFIGURED_UNVERIFIED":
-        connection_state = "CREDENTIALS CONFIGURED"
-    elif has_api_key:
-        connection_state = "CREDENTIALS INCOMPLETE"
+    elif has_access_token or (has_api_key and (has_api_secret or has_totp_secret)) or conn.status == "CONFIGURED_UNVERIFIED":
+        connection_state = "CONFIGURED UNVERIFIED"
     else:
         connection_state = "DISCONNECTED"
 

@@ -39,6 +39,7 @@ export function PersonalDashboard() {
   const [chartLoading, setChartLoading] = useState(false);
   const [oppTab, setOppTab] = useState<"buy" | "short" | "exits" | "watch" | "rejected">("buy");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [readiness, setReadiness] = useState<any>(null);
   const [aiBrief, setAiBrief] = useState<{ status: any; insights: any[]; unread: number }>({
     status: null,
     insights: [],
@@ -49,13 +50,15 @@ export function PersonalDashboard() {
     Promise.all([
       apiFetch("/api/v1/ai/status").catch(() => null),
       apiFetch("/api/v1/ai/proactive/insights?limit=5").catch(() => null),
-    ]).then(([st, ins]) => {
+      apiFetch("/api/v1/readiness/pre-open").catch(() => null),
+    ]).then(([st, ins, rdy]) => {
       const b = st?.provider?.banner;
       setAiBrief({
         status: b ? { banner: `${b.ai_provider} · ${b.model} · ${b.connection}` } : null,
         insights: ins?.insights || ins?.items || [],
         unread: Number(ins?.unread_count || 0),
       });
+      if (rdy) setReadiness(rdy);
     });
   }, [version]);
 
@@ -406,6 +409,29 @@ export function PersonalDashboard() {
       )}
 
       {/* MY ACTUAL OPEN GROWW INTRADAY TRADES (Reconciliation Strip) */}
+      {readiness && (
+        <Card className="p-3 border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="font-mono font-bold uppercase text-amber-300">
+              Pre-Open Readiness ({readiness.next_trading_session_date})
+            </span>
+            <StatusBadge
+              label={`OVERALL: ${readiness.overall_readiness}`}
+              tone={readiness.overall_readiness === "GREEN" ? "bull" : readiness.overall_readiness === "RED" ? "bear" : "warn"}
+            />
+            <StatusBadge
+              label={`GROWW: ${readiness.groww_connection?.state || "DISCONNECTED"}`}
+              tone={readiness.groww_connection?.token_valid ? "bull" : "bear"}
+            />
+            <span className="font-mono text-[11px] text-slate-400">
+              G:{readiness.counts?.GREEN ?? 0} · A:{readiness.counts?.AMBER ?? 0} · R:{readiness.counts?.RED ?? 0}
+            </span>
+          </div>
+          <Link href="/system-health" className="text-sky-400 hover:underline font-mono text-[11px]">
+            17-Point Checklist &amp; Live Canary →
+          </Link>
+        </Card>
+      )}
       <Card className="p-3.5 border-sky-500/25 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">

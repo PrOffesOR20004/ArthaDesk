@@ -553,7 +553,10 @@ class UniverseRollingScanner:
                         try:
                             if resolve_request_mode(db) == "GROWW_LIVE":
                                 await self.run_full_universe_ltp_pass(db)
-                                await self.run_deep_quote_pass(db, max_symbols=30)
+                                await self.run_deep_quote_pass(db, max_symbols=50)
+                                await self.expand_groww_candle_coverage(
+                                    db, max_new_symbols=18, days_back=5, intervals=("1m", "5m")
+                                )
                         finally:
                             db.close()
                 except Exception as exc:
@@ -565,6 +568,130 @@ class UniverseRollingScanner:
                     continue
         finally:
             self.active_loop_count = 0
+
+    def detect_dynamic_ltp_movers(
+        self,
+        db: Session,
+        eligible: list[InstrumentMaster],
+        *,
+        limit: int = 35,
+    ) -> list[dict[str, Any]]:
+        """Stage C/D Dynamic Mover Detection: rank biggest % movers from Stage B LTP observations.
+
+        Uses ONLY genuine observed prices (latest LTP vs earliest recent LTP / prev_close).
+        NEVER infers or fabricates volume from LTP-only observations.
+        """
+        eligible_by_id = {i.id: i for i in eligible}
+        if not eligible_by_id:
+            return []
+
+        # Grab latest observation and earliest observation in last 72h per instrument
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=72)
+        agg_rows = (
+            db.query(
+                MarketObservation.instrument_id,
+                func.min(MarketObservation.id).label("first_id"),
+                func.max(MarketObservation.id).label("last_id"),
+            )
+            .filter(
+                MarketObservation.source.in_(("groww_rest_ltp", "groww_rest_quote", "groww_ws_ltp")),
+                MarketObservation.received_at >= cutoff,
+            )
+            .group_by(MarketObservation.instrument_id)
+            .all()
+        )
+        need_ids: set[int] = set()
+        for inst_id, fid, lid in agg_rows:
+            if inst_id in eligible_by_id:
+                need_ids.add(fid)
+                need_ids.add(lid)
+        if not need_ids:
+            return []
+
+        obs_map = {
+            o.id: o
+            for o in db.query(MarketObservation).filter(MarketObservation.id.in_(list(need_ids))).all()
+        }
+
+        movers: list[dict[str, Any]] = []
+        for inst_id, fid, lid in agg_rows:
+            inst = eligible_by_id.get(inst_id)
+            if not inst:
+                continue
+            last_o = obs_map.get(lid)
+            first_o = obs_map.get(fid)
+            if not last_o or last_o.ltp is None or float(last_o.ltp) <= 0:
+                continue
+            ltp = float(last_o.ltp)
+            ref = (
+                float(last_o.prev_close)
+                if (last_o.prev_close is not None and float(last_o.prev_close) > 0)
+                else (float(first_o.ltp) if (first_o and first_o.ltp is not None and float(first_o.ltp) > 0) else None)
+            )
+            if ref is None or ref <= 0:
+                continue
+            chg_pct = round((ltp - ref) / ref * 100.0, 2)
+            if abs(chg_pct) >= 1.25:
+                movers.append({
+                    "instrument_id": inst.id,
+                    "symbol": inst.trading_symbol,
+                    "ltp": round(ltp, 2),
+                    "reference_price": round(ref, 2),
+                    "move_pct": chg_pct,
+                    "abs_move_pct": abs(chg_pct),
+                    "source": last_o.source,
+                })
+        movers.sort(key=lambda m: m["abs_move_pct"], reverse=True)
+        return movers[:limit]
+
+    def build_dynamic_promotion_queue(
+        self,
+        db: Session,
+        eligible: list[InstrumentMaster],
+        *,
+        max_symbols: int = 55,
+    ) -> tuple[list[InstrumentMaster], list[dict[str, Any]]]:
+        """5-Tier Priority Dynamic Promotion Queue (Section 5):
+        1. Actual open positions & holdings
+        2. User watchlists
+        3. Strong emerging market movers from Stage B LTP
+        4. Core scanner candidates (t1)
+        5. Remaining eligible universe (t2)
+        """
+        by_sym = {i.trading_symbol.upper(): i for i in eligible}
+        picked: list[InstrumentMaster] = []
+        seen: set[str] = set()
+
+        def _add_sym(sym: str) -> None:
+            s = sym.upper().strip()
+            if s in seen or s not in by_sym:
+                return
+            seen.add(s)
+            picked.append(by_sym[s])
+
+        # Priority 1: Actual open Groww positions & actual Groww holdings
+        for p in db.query(ActualGrowwPosition).filter(ActualGrowwPosition.quantity != 0).all():
+            _add_sym(p.trading_symbol)
+        for h in db.query(ActualGrowwHolding).all():
+            _add_sym(h.trading_symbol)
+
+        # Priority 2: User watchlists
+        for w in db.query(WatchlistStock).all():
+            _add_sym(w.trading_symbol)
+
+        # Priority 3: Dynamic emerging movers from Stage B LTP
+        movers = self.detect_dynamic_ltp_movers(db, eligible, limit=30)
+        for m in movers:
+            _add_sym(m["symbol"])
+
+        # Priority 4 & 5: Core scanner candidates + remaining eligible
+        t1, t2, _t3 = _classify_priority_tiers(db, eligible)
+        for inst in t1 + t2:
+            if len(picked) >= max_symbols:
+                break
+            _add_sym(inst.trading_symbol)
+
+        return picked[:max_symbols], movers
 
     async def run_full_universe_ltp_pass(
         self,
@@ -720,14 +847,15 @@ class UniverseRollingScanner:
         by_sym = {i.trading_symbol.upper(): i for i in eligible}
 
         targets: list[InstrumentMaster] = []
+        promoted_movers: list[dict[str, Any]] = []
         if symbols:
             for s in symbols:
                 inst = by_sym.get(s.upper().strip())
                 if inst:
                     targets.append(inst)
         else:
-            t1, t2, _t3 = _classify_priority_tiers(db, eligible)
-            targets = (t1 + t2)[:max_symbols]
+            targets, promoted_movers = self.build_dynamic_promotion_queue(db, eligible, max_symbols=max_symbols)
+            self.state["last_promoted_movers"] = promoted_movers[:15]
 
         client = GrowwAPIClient(access_token=token)
         succeeded = 0
@@ -825,9 +953,23 @@ class UniverseRollingScanner:
                 if inst:
                     targets.append(inst)
         else:
-            t1, t2, _t3 = _classify_priority_tiers(db, eligible)
-            for inst in t1 + t2:
-                if existing_5m.get(inst.id, 0) < 200:
+            # Dynamic Stage D promotion: prioritize open positions -> watchlists -> emerging LTP movers -> core
+            promoted_queue, promoted_movers = self.build_dynamic_promotion_queue(db, eligible, max_symbols=max_new_symbols * 2)
+            self.state["last_promoted_movers"] = promoted_movers[:15]
+            today_ist = datetime.now(IST).date()
+            # Identify instruments missing today's completed 5m candles (or < 50 total) so movers always get fresh bars!
+            today_5m = dict(
+                db.query(OHLCVCandle.instrument_id, func.count(OHLCVCandle.id))
+                .filter(
+                    OHLCVCandle.source == "groww_historical_candles",
+                    OHLCVCandle.interval == "5m",
+                    OHLCVCandle.session_date == today_ist,
+                )
+                .group_by(OHLCVCandle.instrument_id)
+                .all()
+            )
+            for inst in promoted_queue:
+                if existing_5m.get(inst.id, 0) < 200 or today_5m.get(inst.id, 0) == 0:
                     targets.append(inst)
                 if len(targets) >= max_new_symbols:
                     break

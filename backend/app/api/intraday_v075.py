@@ -42,15 +42,19 @@ from app.services.market_service import get_market_overview, get_sector_analysis
 from app.services.portfolio_service import get_portfolio_dashboard
 from app.services.position_reconciliation import position_reconciliation_tracker
 from app.services.position_surveillance import position_surveillance_engine
+from app.services.preopen_readiness import build_preopen_readiness_checklist, run_read_only_live_canary
 from app.services.universe_scanner import partition_nse_cash_universe, universe_rolling_scanner
 
 router = APIRouter(tags=["v0.7.5 Intraday Intelligence & System Health"])
 
 INTRADAY_SCANNER_BUCKETS: tuple[str, ...] = (
-    "BUY WATCHLIST",
-    "SHORT WATCHLIST",
-    "BREAKOUT DEVELOPING",
-    "BREAKDOWN DEVELOPING",
+    "TOP LONG WATCHLIST",
+    "TOP SHORT WATCHLIST",
+    "OPENING RANGE BREAKOUT",
+    "OPENING RANGE BREAKDOWN",
+    "VWAP RECLAIM",
+    "VWAP BREAKDOWN",
+    "HIGH RELATIVE VOLUME",
     "MOMENTUM",
     "REVERSAL WATCH",
     "AVOID",
@@ -463,26 +467,36 @@ def _build_intraday_scanner_buckets(
             invalidation.append("Re-acceptance back beyond opening-range extreme.")
         elif analysis["breakout_above_orh"] and vwap and px > vwap:
             direction = "LONG"
-            bucket = "BUY WATCHLIST" if (rvol and rvol >= 1.3) else "BREAKOUT DEVELOPING"
+            bucket = "OPENING RANGE BREAKOUT" if (rvol and rvol >= 1.3) else "TOP LONG WATCHLIST"
             reasons_for.append(f"Completed close ₹{px:.2f} > ORH ₹{orb['orh']:.2f} & VWAP ₹{vwap:.2f}")
             if rvol:
                 reasons_for.append(f"Relative volume {rvol:.2f}x")
             invalidation.append(f"Close below VWAP ₹{vwap:.2f} or ORH ₹{orb['orh']:.2f}")
         elif analysis["breakdown_below_orl"] and vwap and px < vwap:
             direction = "SHORT"
-            bucket = "SHORT WATCHLIST" if (rvol and rvol >= 1.3) else "BREAKDOWN DEVELOPING"
+            bucket = "OPENING RANGE BREAKDOWN" if (rvol and rvol >= 1.3) else "TOP SHORT WATCHLIST"
             reasons_for.append(f"Completed close ₹{px:.2f} < ORL ₹{orb['orl']:.2f} & VWAP ₹{vwap:.2f}")
             if rvol:
                 reasons_for.append(f"Relative volume {rvol:.2f}x")
             invalidation.append(f"Reclaim above VWAP ₹{vwap:.2f} or ORL ₹{orb['orl']:.2f}")
-        elif ema9 and ema21 and vwap and ((px > vwap and ema9 > ema21 and (rsi or 50) >= 58) or (px < vwap and ema9 < ema21 and (rsi or 50) <= 42)):
-            direction = "LONG" if px > vwap else "SHORT"
-            bucket = "MOMENTUM"
-            reasons_for.append(f"EMA9/21 trend alignment with VWAP ₹{vwap:.2f} and RSI {rsi:.1f}")
-            invalidation.append(f"EMA9/21 cross against trend or VWAP ₹{vwap:.2f} loss")
+        elif rvol is not None and rvol >= 2.0 and vwap:
+            direction = "LONG" if px >= vwap else "SHORT"
+            bucket = "HIGH RELATIVE VOLUME"
+            reasons_for.append(f"High relative volume {rvol:.2f}x with price {'above' if px >= vwap else 'below'} VWAP ₹{vwap:.2f}")
+            invalidation.append(f"Loss of VWAP ₹{vwap:.2f} or volume contraction")
+        elif vwap and px > vwap and ema9 and ema21 and ema9 > ema21 and (rsi or 50) >= 54:
+            direction = "LONG"
+            bucket = "VWAP RECLAIM" if (rsi or 50) < 62 else "MOMENTUM"
+            reasons_for.append(f"Price ₹{px:.2f} above VWAP ₹{vwap:.2f}, EMA9 > EMA21, RSI {rsi:.1f}")
+            invalidation.append(f"Completed close below VWAP ₹{vwap:.2f}")
+        elif vwap and px < vwap and ema9 and ema21 and ema9 < ema21 and (rsi or 50) <= 46:
+            direction = "SHORT"
+            bucket = "VWAP BREAKDOWN" if (rsi or 50) > 38 else "MOMENTUM"
+            reasons_for.append(f"Price ₹{px:.2f} below VWAP ₹{vwap:.2f}, EMA9 < EMA21, RSI {rsi:.1f}")
+            invalidation.append(f"Completed close above VWAP ₹{vwap:.2f}")
         else:
             bucket = "AVOID"
-            reasons_against.append("Range-bound / no confirmed ORB or momentum structure.")
+            reasons_against.append("Range-bound / no confirmed ORB, VWAP, or momentum structure.")
 
         # Reference risk/reward ONLY when genuine ATR & structure exist (never fake numbers!)
         sl: float | None = None
@@ -533,6 +547,13 @@ def _build_intraday_scanner_buckets(
             "model_approval_status": "MODEL NOT VALIDATED",
             "strategy_approval_status": "STRATEGY NOT VALIDATED",
             "actionable_recommendation": False,
+            "governance_notice": "NO APPROVED LIVE TRADE SIGNAL (0/24 ML models · 0/20 intraday strategies approved)",
+            "breakeven_after_costs_qty1_inr": round(
+                float(calculate_roundtrip_charges(Decimal(str(px)), Decimal(str(px)), 1, direction="BUY", product="INTRADAY").total_charges), 2
+            ),
+            "breakeven_after_costs_qty1_pct": round(
+                float(calculate_roundtrip_charges(Decimal(str(px)), Decimal(str(px)), 1, direction="BUY", product="INTRADAY").total_charges) / max(px, 1.0) * 100.0, 2
+            ),
             "session_date": analysis["session_date"],
             "data_freshness": "SESSION_HISTORICAL" if not get_market_phase().get("is_open") else "LIVE_OR_RECENT",
             "reasons_supporting": reasons_for,
@@ -619,6 +640,7 @@ async def get_intraday_command_centre(
             "opening_range_board": scanner["opening_range_board"],
         },
         "section_c_intraday_scanner": {
+            "governance_banner": "NO APPROVED LIVE TRADE SIGNAL — 0/24 ML models, 0/20 intraday strategies & 0/2 micro-scalping strategies economically approved. All lists below are research watchlists only.",
             "total_eligible_nse_eq": scanner["total_eligible_nse_eq"],
             "instruments_analysed": scanner["instruments_analysed"],
             "instruments_insufficient_data": scanner["instruments_insufficient_data"],
@@ -987,3 +1009,18 @@ def get_system_health_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]
             for e in recent_errors
         ],
     }
+
+
+@router.get("/api/v1/readiness/pre-open")
+async def get_preopen_readiness(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """17-Point Pre-Open System Readiness Checklist (GREEN/AMBER/RED/GREY) + Stage A-E Funnel + Morning Sequence."""
+    return await build_preopen_readiness_checklist(db, probe_external=True)
+
+
+@router.post("/api/v1/readiness/canary")
+async def execute_read_only_canary(
+    probe_rest_live: bool = True,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run controlled read-only 8-symbol live/pre-session canary (never places orders, never fakes open-market ticks)."""
+    return await run_read_only_live_canary(db, probe_rest_live=probe_rest_live)
