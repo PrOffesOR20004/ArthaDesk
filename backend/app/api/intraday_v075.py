@@ -28,6 +28,7 @@ from app.models.tables import (
     OHLCVCandle,
     PaperTrade,
     ProviderHealthLog,
+    UserSetting,
 )
 from app.providers.demo.poller import demo_feed_poller
 from app.providers.groww.feed import groww_feed_manager
@@ -376,6 +377,12 @@ def _build_intraday_scanner_buckets(
     obs_sources = OBSERVATION_SOURCES_BY_MODE[active_mode]
     iv_min = 1 if interval == "1m" else 5
 
+    # Honor persisted UserSetting preferences (excluded_stocks, min_liquidity_traded_value, min_net_rr_ratio)
+    user_settings = db.query(UserSetting).first()
+    prefs = (user_settings.cost_config or {}).get("preferences", {}) if (user_settings and isinstance(user_settings.cost_config, dict)) else {}
+    excluded_syms = {str(s).strip().upper() for s in (prefs.get("excluded_stocks") or []) if str(s).strip()}
+    min_liq_inr = float(user_settings.min_liquidity_traded_value) if (user_settings and user_settings.min_liquidity_traded_value is not None) else 5_000_000.0
+
     # Find instruments with >= 6 completed candles in the requested interval
     inst_counts = (
         db.query(OHLCVCandle.instrument_id, func.count(OHLCVCandle.id))
@@ -457,9 +464,16 @@ def _build_intraday_scanner_buckets(
         direction = "NEUTRAL"
         bucket = "AVOID"
 
-        if analysis["liquidity_status"] in ("LOW", "VOLUME_UNAVAILABLE") or atr is None or atr <= 0:
+        if inst.trading_symbol.upper() in excluded_syms:
+            bucket = "AVOID"
+            reasons_against.append("Excluded by user preference (UserSetting.excluded_stocks).")
+        elif analysis["liquidity_status"] in ("LOW", "VOLUME_UNAVAILABLE") or atr is None or atr <= 0 or (
+            analysis.get("session_turnover_inr") is not None and analysis["session_turnover_inr"] < min_liq_inr
+        ):
             bucket = "INSUFFICIENT DATA" if analysis["liquidity_status"] == "VOLUME_UNAVAILABLE" else "AVOID"
-            reasons_against.append(f"Liquidity / ATR check: {analysis['liquidity_status']}")
+            reasons_against.append(
+                f"Liquidity / ATR check: {analysis['liquidity_status']} (min configured turnover ₹{min_liq_inr:,.0f})"
+            )
         elif analysis["failed_breakout"] or analysis["failed_breakdown"]:
             bucket = "REVERSAL WATCH"
             direction = "SHORT" if analysis["failed_breakout"] else "LONG"

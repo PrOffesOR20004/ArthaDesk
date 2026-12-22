@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -29,28 +30,110 @@ class PasswordSetupRequest(BaseModel):
     password: str
 
 
+_HHMM_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+VALID_THEMES = {"dark", "light"}
+VALID_HORIZONS = {"INTRADAY", "SWING_1_2D", "POSITIONAL", "DELIVERY"}
+
+
 class SettingsUpdateRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "theme": "dark",
+                "total_trading_capital": 100000,
+                "available_capital": 50000,
+                "max_risk_per_trade_amount": 1000,
+                "max_risk_per_trade_pct": 1.0,
+                "max_daily_loss": 3000,
+                "max_trades_per_day": 5,
+                "max_simultaneous_positions": 3,
+                "max_capital_exposure_pct": 50.0,
+                "max_sector_exposure_pct": 30.0,
+                "min_net_rr_ratio": 2.0,
+                "max_consecutive_losses": 3,
+                "loss_cooldown_minutes": 30,
+                "min_liquidity_traded_value": 10000000,
+                "max_spread_pct": 0.25,
+                "intraday_squareoff_time_ist": "15:15",
+                "preferred_sectors": ["Banking", "IT"],
+                "excluded_stocks": [],
+                "trading_horizon": "INTRADAY",
+                "max_portfolio_concentration_pct": 25.0,
+            }
+        }
+    )
+
     theme: str | None = None
-    total_trading_capital: float | None = None
-    available_capital: float | None = None
-    max_risk_per_trade_amount: float | None = None
-    max_risk_per_trade_pct: float | None = None
-    max_daily_loss: float | None = None
-    max_trades_per_day: int | None = None
-    max_simultaneous_positions: int | None = None
-    max_capital_exposure_pct: float | None = None
-    max_sector_exposure_pct: float | None = None
-    min_net_rr_ratio: float | None = None
-    max_consecutive_losses: int | None = None
-    loss_cooldown_minutes: int | None = None
-    min_liquidity_traded_value: float | None = None
-    max_spread_pct: float | None = None
+    total_trading_capital: float | None = Field(default=None, gt=0)
+    available_capital: float | None = Field(default=None, ge=0)
+    max_risk_per_trade_amount: float | None = Field(default=None, gt=0)
+    max_risk_per_trade_pct: float | None = Field(default=None, gt=0, le=100)
+    max_daily_loss: float | None = Field(default=None, gt=0)
+    max_trades_per_day: int | None = Field(default=None, ge=1, le=200)
+    max_simultaneous_positions: int | None = Field(default=None, ge=1, le=50)
+    max_capital_exposure_pct: float | None = Field(default=None, gt=0, le=100)
+    max_sector_exposure_pct: float | None = Field(default=None, gt=0, le=100)
+    min_net_rr_ratio: float | None = Field(default=None, ge=0.5, le=20)
+    max_consecutive_losses: int | None = Field(default=None, ge=1, le=20)
+    loss_cooldown_minutes: int | None = Field(default=None, ge=0, le=1440)
+    min_liquidity_traded_value: float | None = Field(default=None, ge=0)
+    max_spread_pct: float | None = Field(default=None, gt=0, le=10)
     intraday_squareoff_time_ist: str | None = None
-    # Part 13 expanded user preferences (unconfigured until explicitly entered by user)
+    # Expanded user preferences (unconfigured until explicitly entered by user)
     preferred_sectors: list[str] | None = None
     excluded_stocks: list[str] | None = None
     trading_horizon: str | None = None
-    max_portfolio_concentration_pct: float | None = None
+    max_portfolio_concentration_pct: float | None = Field(default=None, gt=0, le=100)
+
+    @field_validator("theme")
+    @classmethod
+    def _validate_theme(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        clean = v.strip().lower()
+        if clean not in VALID_THEMES:
+            raise ValueError(f"theme must be one of {sorted(VALID_THEMES)}")
+        return clean
+
+    @field_validator("intraday_squareoff_time_ist")
+    @classmethod
+    def _validate_squareoff(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        clean = v.strip()
+        m = _HHMM_RE.match(clean)
+        if not m:
+            raise ValueError("intraday_squareoff_time_ist must be in HH:MM 24-hour IST format (e.g. '15:15')")
+        hh, mm = int(m.group(1)), int(m.group(2))
+        if (hh, mm) < (9, 15) or (hh, mm) > (15, 29):
+            raise ValueError("intraday_squareoff_time_ist must be within NSE regular trading hours (09:15 to 15:29 IST)")
+        return clean
+
+    @field_validator("trading_horizon")
+    @classmethod
+    def _validate_horizon(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        clean = v.strip().upper()
+        if clean not in VALID_HORIZONS:
+            raise ValueError(f"trading_horizon must be one of {sorted(VALID_HORIZONS)}")
+        return clean
+
+    @model_validator(mode="after")
+    def _validate_cross_fields(self) -> "SettingsUpdateRequest":
+        if (
+            self.total_trading_capital is not None
+            and self.available_capital is not None
+            and self.available_capital > self.total_trading_capital
+        ):
+            raise ValueError("available_capital cannot exceed total_trading_capital")
+        if (
+            self.max_risk_per_trade_amount is not None
+            and self.max_daily_loss is not None
+            and self.max_risk_per_trade_amount > self.max_daily_loss
+        ):
+            raise ValueError("max_risk_per_trade_amount cannot exceed max_daily_loss")
+        return self
 
 
 def _get_or_create_settings(db: Session) -> UserSetting:
@@ -141,6 +224,32 @@ def get_user_settings(db: Session = Depends(get_db)) -> dict[str, Any]:
 def update_user_settings(req: SettingsUpdateRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     row = _get_or_create_settings(db)
     data = req.model_dump(exclude_unset=True)
+
+    # Reject explicit null for non-nullable DB columns instead of raising 500 IntegrityError
+    non_nullable_fields = {
+        "theme",
+        "min_net_rr_ratio",
+        "loss_cooldown_minutes",
+        "min_liquidity_traded_value",
+        "max_spread_pct",
+        "intraday_squareoff_time_ist",
+    }
+    for nn in non_nullable_fields:
+        if nn in data and data[nn] is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Field '{nn}' cannot be null; omit it to keep its current saved value.",
+            )
+
+    # Cross-field check against existing persisted values when only one side is updated
+    eff_total = Decimal(str(data["total_trading_capital"])) if ("total_trading_capital" in data and data["total_trading_capital"] is not None) else row.total_trading_capital
+    eff_avail = Decimal(str(data["available_capital"])) if ("available_capital" in data and data["available_capital"] is not None) else row.available_capital
+    if eff_total is not None and eff_avail is not None and eff_avail > eff_total:
+        raise HTTPException(
+            status_code=422,
+            detail=f"available_capital (₹{eff_avail}) cannot exceed total_trading_capital (₹{eff_total}).",
+        )
+
     decimal_fields = {
         "total_trading_capital",
         "available_capital",
@@ -158,8 +267,8 @@ def update_user_settings(req: SettingsUpdateRequest, db: Session = Depends(get_d
                 prefs_updates[k] = sorted({str(s).strip() for s in v if str(s).strip()})
             else:
                 prefs_updates[k] = v
-        elif k in decimal_fields and v is not None:
-            setattr(row, k, Decimal(str(v)))
+        elif k in decimal_fields:
+            setattr(row, k, Decimal(str(v)) if v is not None else None)
         else:
             setattr(row, k, v)
     if prefs_updates:

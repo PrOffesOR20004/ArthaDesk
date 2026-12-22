@@ -357,9 +357,22 @@ def get_ops_strategy_registry() -> dict[str, Any]:
     return get_complete_strategy_registry()
 
 
+_OOS_AUDIT_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
+
+
 @router.get("/api/v1/ops/oos-audit")
-def get_ops_oos_audit(db: Session = Depends(get_db)) -> dict[str, Any]:
-    return run_full_oos_validation_audit(db)
+def get_ops_oos_audit(
+    force_refresh: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    import time as _time
+    now_t = _time.monotonic()
+    if not force_refresh and _OOS_AUDIT_CACHE["data"] is not None and (now_t - _OOS_AUDIT_CACHE["ts"]) < 300.0:
+        return _OOS_AUDIT_CACHE["data"]
+    res = run_full_oos_validation_audit(db)
+    _OOS_AUDIT_CACHE["data"] = res
+    _OOS_AUDIT_CACHE["ts"] = now_t
+    return res
 
 
 @router.get("/api/v1/market/canonical-candles/{symbol}")

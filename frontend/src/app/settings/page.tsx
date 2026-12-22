@@ -9,6 +9,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<any>(null);
   const [form, setForm] = useState<any>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [riskErr, setRiskErr] = useState<string | null>(null);
 
   // ArthaDesk AI Settings & Memory state
   const [aiStatus, setAiStatus] = useState<any>(null);
@@ -91,16 +92,21 @@ export default function SettingsPage() {
     apiFetch("/api/v1/settings").then((s) => {
       setSettings(s);
       setForm({
+        theme: s.theme ?? "dark",
         total_trading_capital: s.total_trading_capital ?? "",
         available_capital: s.available_capital ?? "",
         max_risk_per_trade_amount: s.max_risk_per_trade_amount ?? "",
+        max_risk_per_trade_pct: s.max_risk_per_trade_pct ?? "",
         max_daily_loss: s.max_daily_loss ?? "",
         max_trades_per_day: s.max_trades_per_day ?? "",
         max_simultaneous_positions: s.max_simultaneous_positions ?? "",
+        max_capital_exposure_pct: s.max_capital_exposure_pct ?? "",
+        max_sector_exposure_pct: s.max_sector_exposure_pct ?? "",
         min_net_rr_ratio: s.min_net_rr_ratio ?? 2.0,
         max_consecutive_losses: s.max_consecutive_losses ?? "",
         loss_cooldown_minutes: s.loss_cooldown_minutes ?? 30,
         min_liquidity_traded_value: s.min_liquidity_traded_value ?? "",
+        max_spread_pct: s.max_spread_pct ?? 0.25,
         intraday_squareoff_time_ist: s.intraday_squareoff_time_ist ?? "15:15",
         preferred_sectors: (s.preferred_sectors || []).join(", "),
         excluded_stocks: (s.excluded_stocks || []).join(", "),
@@ -116,8 +122,10 @@ export default function SettingsPage() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    setMsg(null);
+    setRiskErr(null);
     const payload: any = {};
-    const stringFields = new Set(["intraday_squareoff_time_ist", "trading_horizon"]);
+    const stringFields = new Set(["theme", "intraday_squareoff_time_ist", "trading_horizon"]);
     const listFields = new Set(["preferred_sectors", "excluded_stocks"]);
 
     for (const [k, v] of Object.entries(form)) {
@@ -128,16 +136,29 @@ export default function SettingsPage() {
           .filter(Boolean);
         continue;
       }
-      if (v === "" || v === null) continue;
-      payload[k] = stringFields.has(k) ? String(v) : Number(v);
+      if (v === "" || v === null || v === undefined) continue;
+      if (stringFields.has(k)) {
+        payload[k] = String(v);
+      } else {
+        const num = Number(v);
+        if (!Number.isFinite(num)) {
+          setRiskErr(`Invalid numeric value for ${k}.`);
+          return;
+        }
+        payload[k] = num;
+      }
     }
-    const updated = await apiFetch("/api/v1/settings", {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
-    setSettings(updated);
-    setMsg("Personal risk limits & preferences saved to PostgreSQL.");
-    setTimeout(() => setMsg(null), 4000);
+    try {
+      const updated = await apiFetch("/api/v1/settings", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      setSettings(updated);
+      setMsg("Personal risk limits & preferences validated and saved to PostgreSQL.");
+      setTimeout(() => setMsg(null), 5000);
+    } catch (err: any) {
+      setRiskErr(err?.message || "Settings validation failed.");
+    }
   };
 
   const saveAiSettings = async (e: React.FormEvent) => {
@@ -623,13 +644,17 @@ export default function SettingsPage() {
             { k: "total_trading_capital", label: "Total Trading Capital (₹)" },
             { k: "available_capital", label: "Available Capital (₹)" },
             { k: "max_risk_per_trade_amount", label: "Max Loss Per Trade (₹)" },
+            { k: "max_risk_per_trade_pct", label: "Max Risk Per Trade (%)" },
             { k: "max_daily_loss", label: "Max Daily Loss Limit (₹)" },
             { k: "max_trades_per_day", label: "Max Trades Per Day" },
             { k: "max_simultaneous_positions", label: "Max Simultaneous Positions" },
+            { k: "max_capital_exposure_pct", label: "Max Capital Exposure (%)" },
+            { k: "max_sector_exposure_pct", label: "Max Sector Exposure (%)" },
             { k: "min_net_rr_ratio", label: "Minimum Net Risk:Reward (default 2.0)" },
             { k: "max_consecutive_losses", label: "Max Consecutive Losses Before Cooldown" },
             { k: "loss_cooldown_minutes", label: "Cooldown After Losses (minutes)" },
             { k: "min_liquidity_traded_value", label: "Minimum Liquidity Traded Value (₹)" },
+            { k: "max_spread_pct", label: "Maximum Bid-Ask Spread (%)" },
             { k: "max_portfolio_concentration_pct", label: "Max Single-Holding Concentration (%)" },
           ].map((f) => (
             <div key={f.k}>
@@ -644,6 +669,17 @@ export default function SettingsPage() {
               />
             </div>
           ))}
+          <div>
+            <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Theme</label>
+            <select
+              value={form.theme ?? "dark"}
+              onChange={(e) => setForm({ ...form, theme: e.target.value })}
+              className="w-full rounded-lg border border-slate-700 bg-white dark:bg-[#0b0f17] px-3 py-2 font-mono"
+            >
+              <option value="dark">dark</option>
+              <option value="light">light</option>
+            </select>
+          </div>
           <div>
             <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1">Intraday Square-Off Time (IST)</label>
             <input
@@ -688,8 +724,11 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="sm:col-span-2 lg:col-span-3 flex items-center justify-between pt-2 border-t border-slate-800">
-            <span className="text-emerald-400">{msg || ""}</span>
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+            <div>
+              {msg && <span className="text-emerald-400">{msg}</span>}
+              {riskErr && <span className="text-rose-400">{riskErr}</span>}
+            </div>
             <button type="submit" className="rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-500">
               Save Personal Risk Configuration
             </button>

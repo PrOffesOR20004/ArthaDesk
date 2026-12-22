@@ -143,7 +143,8 @@ def get_personal_dashboard_home(
             "title": a.trigger_condition or a.event_type,
             "event_type": a.event_type,
             "message": a.message,
-            "is_read": bool(a.is_read),
+            "acknowledged": bool(a.acknowledged),
+            "is_read": bool(a.acknowledged),
             "triggered_at": a.triggered_at.isoformat() if a.triggered_at else None,
         }
         for a in db.query(AlertHistory).order_by(AlertHistory.triggered_at.desc()).limit(12).all()

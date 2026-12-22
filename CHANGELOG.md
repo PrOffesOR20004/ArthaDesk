@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.7.5.1] - 2026-12-22 (Branch `feature/v0.7.5-production-repair`, Tag `v0.7.5.1-pre-audit` frozen at `0d422b3`)
+### Full System Integration Audit, Settings Validation Hardening, P1 Dashboard Fix & Live NSE Open-Market Verification (`LIVE_ORDER_EXECUTION_ENABLED=false`)
+- **Fixed P1 `GET /api/v1/dashboard/home` Crash (`backend/app/api/v070_terminal.py`):**
+  - Replaced invalid `a.is_read` attribute access on `AlertHistory` with `bool(a.acknowledged)` (preserving backward-compatible `is_read` & `acknowledged` JSON keys), resolving HTTP 500 whenever `alert_history` was non-empty.
+- **Hardened `PUT /api/v1/settings` & Full 20-Field Settings Integration (`backend/app/api/auth.py`, `frontend/src/app/settings/page.tsx`, `backend/app/api/intraday_v075.py`):**
+  - Added strict Pydantic v2 bounds, cross-field validators (`available_capital <= total_trading_capital`, `max_risk_per_trade_amount <= max_daily_loss`, valid IST square-off window `09:15–15:29`, allowed `theme` & `trading_horizon`), explicit `null` rejection on non-nullable DB columns (`HTTP 422`), `exclude_unset=True` partial-update preservation, and safe realistic Swagger `json_schema_extra`.
+  - Exposed all 5 previously missing settings fields (`theme`, `max_risk_per_trade_pct`, `max_capital_exposure_pct`, `max_sector_exposure_pct`, `max_spread_pct`) and inline validation error display in `frontend/src/app/settings/page.tsx`.
+  - Wired persisted `UserSetting.excluded_stocks` and `UserSetting.min_liquidity_traded_value` into `/api/v1/intraday/command-centre` scanner bucketing.
+- **Mitigated `GET /api/v1/ops/oos-audit` Repeated Timeout (`backend/app/api/ml_lab.py`):**
+  - Added 300-second in-memory TTL cache with opt-in `?force_refresh=true` (cached latency verified at `6.4 ms`).
+- **Genuine Live NSE Session Verification (`2026-12-22 09:27–10:15 IST`) & 13-Report Audit Package (`docs/v0751_audit/`):**
+  - Verified 17-point readiness (`15 GREEN`, `2 AMBER`, `0 RED`), 2-cycle 10-second live Groww canary (`8/8` symbols advancing WS ticks, LTP, and verified exchange volumes), live `5m` candle reconciliation (`VERIFIED` `9/9` matched, `0` divergent), dynamic Stage C deep-quote promotion (`55/55` ok), live FCC `:8082` + NVIDIA NIM (`nvidia/nemotron-3.5-lightning-30b-a3b`) chat + SSE streaming, `124/124` backend pytest, `3/3` Vitest, `37/37` Next.js build, and `18/18` desktop+mobile Headless Chrome CDP QA (`0` errors, `0` overflow).
+  - Authored all 13 required audit reports in `docs/v0751_audit/*.md`; preserved strict governance (`0/24` ML models, `0/20` intraday & `0/2` micro-scalp economically approved; `LIVE_ORDER_EXECUTION_ENABLED=false`).
+
 ## [0.7.5] - 2026-12-21 (Branch `feature/v0.7.5-production-repair`, Tag `v0.7.4.1-pre-v0.7.5` frozen at `f1aaad6`)
 ### Critical Production Repair & Intraday Intelligence Upgrade (Permanently Read-Only `LIVE_ORDER_EXECUTION_ENABLED=false`)
 - **Eliminated Both React `Maximum update depth exceeded` Crashes (`frontend/src/lib/dataMode.tsx`, `AppShell.tsx`, `CandlestickChart.tsx`, `PersonalDashboard.tsx`, `stock/[symbol]/page.tsx`, `desk/page.tsx`):**
