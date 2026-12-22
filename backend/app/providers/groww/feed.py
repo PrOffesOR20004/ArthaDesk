@@ -99,6 +99,7 @@ class GrowwFeedManager:
         self.status: str = "DISCONNECTED"
         self.subscriptions: dict[str, dict[str, Any]] = {}  # exchange_token -> meta
         self.latest_ticks: dict[str, TickEvent] = {}
+        self.symbol_tick_counts: dict[str, int] = {}
         self.last_heartbeat_at: datetime | None = None
         self.connected_since: datetime | None = None
         self.last_tick_at: datetime | None = None
@@ -193,6 +194,8 @@ class GrowwFeedManager:
             provider_to_app_delay_ms=delay_ms,
         )
         self.latest_ticks[exchange_token] = event
+        sym_u = trading_symbol.upper()
+        self.symbol_tick_counts[sym_u] = self.symbol_tick_counts.get(sym_u, 0) + 1
         self.last_heartbeat_at = now
         self.last_tick_at = now
         if is_index:
@@ -200,6 +203,14 @@ class GrowwFeedManager:
         else:
             self.equity_ticks_received += 1
         return True, "ACCEPTED"
+
+    def get_latest_tick_by_symbol(self, symbol: str) -> TickEvent | None:
+        """Resolve latest verified TickEvent by trading_symbol (handles exchange_token-keyed storage)."""
+        sym_u = symbol.strip().upper()
+        for ev in self.latest_ticks.values():
+            if ev.trading_symbol.upper() == sym_u:
+                return ev
+        return None
 
     def _schedule_broadcast(self, payload: dict[str, Any]) -> None:
         loop = self._event_loop

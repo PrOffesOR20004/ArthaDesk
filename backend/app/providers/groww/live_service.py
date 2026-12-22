@@ -61,6 +61,8 @@ GROWW_CORE_UNIVERSE_11: tuple[str, ...] = (
     "LT",
     "AXISBANK",
     "ITC",
+    "BELRISE",
+    "DRREDDY",
 )
 
 

@@ -645,11 +645,11 @@ class PositionSurveillanceEngine:
             price_source = "NO_DATA"
             price_ts: datetime | None = None
 
-            ws_tick = latest_ticks.get(sym)
-            if ws_tick and isinstance(ws_tick, dict) and ws_tick.get("ltp"):
-                ltp = float(ws_tick["ltp"])
+            ws_tick = groww_feed_manager.get_latest_tick_by_symbol(sym)
+            if ws_tick is not None and ws_tick.ltp is not None and float(ws_tick.ltp) > 0:
+                ltp = float(ws_tick.ltp)
                 price_source = "groww_ws_ltp"
-                price_ts = ws_tick.get("received_at") if isinstance(ws_tick.get("received_at"), datetime) else now
+                price_ts = ws_tick.provider_timestamp or ws_tick.received_at or now
 
             if ltp is None and inst is not None:
                 obs = (
