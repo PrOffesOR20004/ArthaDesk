@@ -745,6 +745,10 @@ class UniverseRollingScanner:
                     try:
                         ltp_map = await client.get_ltp_batch(exch_syms, segment="CASH")
                     except ProviderError as exc:
+                        if exc.http_status == 401 or exc.category == "INVALID_OR_EXPIRED_TOKEN":
+                            self.state["last_error"] = f"Aborted LTP pass on batch {b_idx+1}: {exc.message[:180]}"
+                            self._save_state()
+                            return {"ok": False, "error": exc.message, "aborted_on_401": True}
                         # Bounded retry with backoff once; if still failing (e.g. malformed symbol), bisect into 2 halves
                         if exc.http_status == 429:
                             await asyncio.sleep(2.5)

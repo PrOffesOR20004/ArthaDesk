@@ -476,11 +476,15 @@ async def run_read_only_live_canary(
             per_instrument.append(rec)
             continue
 
-        # 1. Check WebSocket tick state
-        tick = latest_ticks.get(sym)
+        # 1. Check WebSocket tick state (resolve by symbol across exchange_token-keyed TickEvents!)
+        tick_ev = groww_feed_manager.get_latest_tick_by_symbol(sym)
         if ws_connected:
-            if tick and isinstance(tick, dict) and tick.get("ltp"):
-                rec["received_tick_count"] = int(tick.get("count") or 1)
+            if tick_ev is not None and tick_ev.ltp is not None and float(tick_ev.ltp) > 0:
+                rec["received_tick_count"] = max(1, int(getattr(groww_feed_manager, "symbol_tick_counts", {}).get(sym, 1)))
+                rec["last_verified_ltp"] = float(tick_ev.ltp)
+                rec["provider_timestamp"] = tick_ev.provider_timestamp.astimezone(IST).isoformat()
+                rec["local_receive_timestamp"] = tick_ev.received_at.astimezone(IST).isoformat()
+                rec["data_age_sec"] = round((now - tick_ev.received_at.astimezone(timezone.utc)).total_seconds(), 1)
                 rec["state_flags"].append("WS_CONNECTED_TICKS_FLOWING")
             else:
                 rec["state_flags"].append("WS_CONNECTED_ZERO_TICKS")
