@@ -621,7 +621,7 @@ async def run_read_only_live_canary(
             "hold_scenario_action": fix_hold["suggested_action"],
             "hold_scenario_passed": fix_hold["suggested_action"] == "HOLD",
             "stop_breach_scenario_action": fix_stop["suggested_action"],
-            "stop_breach_scenario_passed": fix_stop["suggested_action"] in ("STOP-LOSS CROSSED", "EXIT REVIEW"),
+            "stop_breach_scenario_passed": fix_stop["suggested_action"] in ("URGENT EXIT REVIEW", "STOP-LOSS CROSSED", "EXIT REVIEW"),
         }
 
     rest_ok_cnt = sum(1 for r in per_instrument if r["rest_quote_available"])

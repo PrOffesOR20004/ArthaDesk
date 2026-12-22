@@ -411,7 +411,17 @@ export function DataModeProvider({
       }
 
       try {
-        const wsUrl = API_BASE.replace(/^http/, "ws") + "/ws/market";
+        let cid = "anon";
+        try {
+          cid = window.sessionStorage.getItem("arthadesk_client_id") || "";
+          if (!cid) {
+            cid = `tab-${Math.random().toString(36).slice(2, 10)}`;
+            window.sessionStorage.setItem("arthadesk_client_id", cid);
+          }
+        } catch {
+          // ignore storage blocks
+        }
+        const wsUrl = API_BASE.replace(/^http/, "ws") + `/ws/market?client_id=${encodeURIComponent(cid)}`;
         const ws = new WebSocket(wsUrl);
         activeSocketRef.current = ws;
 
@@ -467,6 +477,13 @@ export function DataModeProvider({
               setVersion((v) => v + 1);
             } else if (msg.type === "PROACTIVE_INSIGHT" && msg.data) {
               window.dispatchEvent(new CustomEvent("arthadesk:proactive_insight", { detail: msg.data }));
+            } else if (msg.type === "POSITION_SURVEILLANCE_ALERT" && msg.data) {
+              window.dispatchEvent(new CustomEvent("arthadesk:position_alert", { detail: msg.data }));
+              try {
+                ws.send(JSON.stringify({ type: "ALERT_ACK_RECEIVED", id: msg.data.id ?? null }));
+              } catch {
+                // ignore closed socket
+              }
             }
           } catch {
             // Safely ignore malformed / non-JSON frames without disconnecting

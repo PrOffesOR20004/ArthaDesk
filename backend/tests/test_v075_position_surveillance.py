@@ -68,10 +68,11 @@ def test_surveillance_hold_stop_approaching_stop_crossed_target_and_vwap():
             latest_completed_close=1293.5, ist_hhmm="10:35", now_utc=now,
         )
     )
-    assert res_near["suggested_action"] == "STOP-LOSS AT RISK"
+    assert res_near["suggested_action"] == "EXIT REVIEW"
+    assert res_near["severity"] == "WARNING"
     assert any(a["event_type"] == "STOP_LOSS_APPROACHING" for a in res_near["triggered_alerts"])
 
-    # 3. Stop-loss crossed -> EXIT REVIEW
+    # 3. Stop-loss crossed -> URGENT EXIT REVIEW
     res_sl = evaluate_single_position_surveillance(
         SurveillanceInput(
             symbol="RELIANCE", exchange="NSE", product="MIS", side="BUY",
@@ -83,7 +84,8 @@ def test_surveillance_hold_stop_approaching_stop_crossed_target_and_vwap():
             latest_completed_close=1289.0, ist_hhmm="10:40", now_utc=now,
         )
     )
-    assert res_sl["suggested_action"] == "STOP-LOSS CROSSED"
+    assert res_sl["suggested_action"] == "URGENT EXIT REVIEW"
+    assert res_sl["severity"] == "URGENT"
     assert any(a["event_type"] == "STOP_LOSS_CROSSED" for a in res_sl["triggered_alerts"])
 
     # 4. Target reached -> TARGET REACHED

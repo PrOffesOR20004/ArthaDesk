@@ -236,7 +236,8 @@ def create_app() -> FastAPI:
 
     @app.websocket("/ws/market")
     async def ws_market_stream(websocket: WebSocket):
-        await stream_hub.connect(websocket)
+        client_id = websocket.query_params.get("client_id")
+        await stream_hub.connect(websocket, client_id=client_id)
         try:
             await websocket.send_json(
                 {
@@ -254,6 +255,8 @@ def create_app() -> FastAPI:
                 data = await websocket.receive_json()
                 if data.get("type") == "PING":
                     await websocket.send_json({"type": "PONG", "feed": groww_feed_manager.get_diagnostics()})
+                elif data.get("type") == "ALERT_ACK_RECEIVED":
+                    stream_hub.browser_delivery_acks += 1
         except WebSocketDisconnect:
             await stream_hub.disconnect(websocket)
         except Exception:

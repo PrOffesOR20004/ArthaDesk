@@ -57,38 +57,73 @@ class TickEvent:
 
 
 class MarketStreamHub:
-    """Broadcasts validated server-side market/feed state to connected frontend WebSocket clients."""
+    """Broadcasts validated server-side market/feed state to connected frontend WebSocket clients.
+
+    Tracks both raw WebSocket connections and distinct browser client IDs so diagnostics
+    never confuse multiple tabs/reconnects with unique browser notification subscribers.
+    """
 
     def __init__(self) -> None:
         self._clients: set[WebSocket] = set()
+        self._client_ids: dict[WebSocket, str] = {}
         self._lock = asyncio.Lock()
+        self.total_broadcasts: int = 0
+        self.total_alert_broadcasts: int = 0
+        self.browser_delivery_acks: int = 0
 
-    async def connect(self, ws: WebSocket) -> None:
+    async def connect(self, ws: WebSocket, client_id: str | None = None) -> None:
         await ws.accept()
         async with self._lock:
             self._clients.add(ws)
+            if client_id:
+                self._client_ids[ws] = client_id
 
     async def disconnect(self, ws: WebSocket) -> None:
         async with self._lock:
             self._clients.discard(ws)
+            self._client_ids.pop(ws, None)
 
-    async def broadcast(self, message: dict[str, Any]) -> None:
+    async def broadcast(self, message: dict[str, Any]) -> int:
         async with self._lock:
             clients = list(self._clients)
         stale: list[WebSocket] = []
+        sent = 0
         for ws in clients:
             try:
                 await ws.send_json(message)
+                sent += 1
             except Exception:
                 stale.append(ws)
         if stale:
             async with self._lock:
                 for ws in stale:
                     self._clients.discard(ws)
+                    self._client_ids.pop(ws, None)
+        self.total_broadcasts += 1
+        if message.get("type") in ("POSITION_SURVEILLANCE_ALERT", "PROACTIVE_INSIGHT"):
+            self.total_alert_broadcasts += 1
+        return sent
 
     @property
     def client_count(self) -> int:
         return len(self._clients)
+
+    @property
+    def unique_client_count(self) -> int:
+        if not self._clients:
+            return 0
+        ids = {self._client_ids.get(ws) for ws in self._clients if self._client_ids.get(ws)}
+        unnamed = sum(1 for ws in self._clients if not self._client_ids.get(ws))
+        return len(ids) + unnamed
+
+    def get_stats(self) -> dict[str, Any]:
+        return {
+            "raw_ws_sockets": len(self._clients),
+            "unique_browser_sessions": self.unique_client_count,
+            "total_broadcasts": self.total_broadcasts,
+            "total_alert_broadcasts": self.total_alert_broadcasts,
+            "browser_delivery_acks": self.browser_delivery_acks,
+        }
 
 
 class GrowwFeedManager:
@@ -135,6 +170,7 @@ class GrowwFeedManager:
                 "exchange": str(item.get("exchange", "NSE")).upper(),
                 "segment": str(item.get("segment", "CASH")).upper(),
                 "is_index": bool(item.get("is_index", False)),
+                "priority": str(item.get("priority", "STANDARD")),
             }
             added += 1
         return {
@@ -480,6 +516,8 @@ class GrowwFeedManager:
             "index_subscriptions": len(self._active_idx_subs),
             "subscription_limit": MAX_WS_SUBSCRIPTIONS,
             "ws_clients_connected": self.hub.client_count,
+            "ws_unique_browser_sessions": getattr(self.hub, "unique_client_count", self.hub.client_count),
+            "ws_hub_stats": self.hub.get_stats() if hasattr(self.hub, "get_stats") else {"raw_ws_sockets": self.hub.client_count, "unique_browser_sessions": self.hub.client_count},
             "connected_since": self.connected_since.isoformat() if self.connected_since else None,
             "last_heartbeat_at": self.last_heartbeat_at.isoformat() if self.last_heartbeat_at else None,
             "last_tick_at": self.last_tick_at.isoformat() if self.last_tick_at else None,

@@ -15,6 +15,7 @@ import {
 import { apiFetch, formatINR, formatIST, formatNum, formatPct } from "@/lib/api";
 import { useDataMode, useSymbolTick } from "@/lib/dataMode";
 import { CandlestickChart } from "@/components/CandlestickChart";
+import { LivePositionsPanel } from "@/components/LivePositionsPanel";
 import { Card, DataSourceBadge, StatusBadge } from "@/components/ui";
 
 const SCANNER_TABS = [
@@ -109,6 +110,9 @@ export default function IntradayCommandCentrePage() {
 
   return (
     <div className="space-y-6 min-w-0 max-w-full">
+      {/* Prominent MY LIVE POSITIONS Panel (P0 — Always visible independent of scanner/filters) */}
+      <LivePositionsPanel />
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

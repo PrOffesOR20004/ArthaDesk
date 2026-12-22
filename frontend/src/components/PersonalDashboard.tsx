@@ -20,6 +20,7 @@ import {
 import { apiFetch, formatINR, formatIST, formatNum, formatPct } from "@/lib/api";
 import { useDataMode, useLiveTicks } from "@/lib/dataMode";
 import { CandlestickChart } from "@/components/CandlestickChart";
+import { LivePositionsPanel } from "@/components/LivePositionsPanel";
 import { Card, DataSourceBadge, StatusBadge } from "@/components/ui";
 
 const CHART_TIMEFRAMES = ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"] as const;
@@ -305,6 +306,9 @@ export function PersonalDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Prominent MY LIVE POSITIONS Panel (P0 — Actual Groww Intraday + Voice Alerts) */}
+      <LivePositionsPanel compact />
 
       {/* ArthaDesk AI Daily Attention & Proactive Monitor Strip */}
       <Card className="p-3.5 border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.06] via-transparent to-sky-500/[0.06]">

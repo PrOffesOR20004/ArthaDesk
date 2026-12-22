@@ -47,20 +47,20 @@ logger = logging.getLogger(__name__)
 
 VALID_SURVEILLANCE_ACTIONS: tuple[str, ...] = (
     "HOLD",
+    "HOLD WITH CAUTION",
     "EXIT REVIEW",
+    "URGENT EXIT REVIEW",
     "REDUCE EXPOSURE REVIEW",
-    "STOP-LOSS AT RISK",
-    "STOP-LOSS CROSSED",
     "TARGET REACHED",
-    "VWAP BREAKDOWN",
-    "MOMENTUM DETERIORATION",
     "DATA STALE",
     "BROKER RECONCILIATION REQUIRED",
 )
 
+SEVERITY_LADDER: tuple[str, ...] = ("INFO", "WATCH", "WARNING", "URGENT")
+
 # Max age for an observation to be treated as live during open NSE session
-LIVE_TICK_STALE_SECONDS = 120
-REST_QUOTE_STALE_SECONDS = 300
+LIVE_TICK_STALE_SECONDS = 90
+REST_QUOTE_STALE_SECONDS = 180
 ALERT_DEDUP_WINDOW_SECONDS = 300  # 5 minutes per (symbol, event_type)
 
 
@@ -79,17 +79,67 @@ class SurveillanceInput:
     broker_connected: bool
     reconciliation_status: str
     stop_loss: float | None = None
+    stop_loss_source: str = "UNCONFIGURED"
     target_price: float | None = None
+    target_source: str = "UNCONFIGURED"
     vwap: float | None = None
+    support_level: float | None = None
+    resistance_level: float | None = None
     latest_completed_close: float | None = None
     latest_completed_open: float | None = None
     latest_completed_ts: str | None = None
     forming_candle: dict[str, Any] | None = None
     relative_volume: float | None = None
+    recent_drop_pct_5m: float | None = None
+    volatility_expanding: bool = False
+    declining_volume_expansion: bool = False
+    momentum_weakening: bool = False
     ist_hhmm: str | None = None
     squareoff_hhmm: str = "15:15"
     market_is_open: bool = True
     now_utc: datetime | None = None
+    latest_alert_delivery_status: str = "NONE"
+
+
+def _fmt_rs(val: float | None) -> str:
+    if val is None:
+        return "unavailable"
+    return f"{val:.2f} rupees"
+
+
+def _fmt_pnl_spoken(net_pnl: float | None) -> str:
+    if net_pnl is None:
+        return "unavailable"
+    if net_pnl > 0:
+        return f"a profit of {abs(net_pnl):.2f} rupees"
+    if net_pnl < 0:
+        return f"a loss of {abs(net_pnl):.2f} rupees"
+    return "breakeven"
+
+
+def _build_eight_point_explanation(
+    *,
+    what_happened: str,
+    ltp: float | None,
+    entry_price: float,
+    gross_pnl: float | None,
+    net_pnl: float | None,
+    evidence: list[str],
+    stop_or_support: str,
+    why_risky: str,
+    review_immediately: str,
+) -> dict[str, Any]:
+    return {
+        "what_happened": what_happened,
+        "latest_verified_price": round(ltp, 2) if ltp is not None else None,
+        "entry_price": round(entry_price, 2),
+        "estimated_gross_pnl": gross_pnl,
+        "estimated_net_pnl": net_pnl,
+        "technical_evidence": evidence,
+        "stop_loss_or_support": stop_or_support,
+        "why_risky": why_risky,
+        "review_immediately": review_immediately,
+    }
 
 
 def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, Any]:
@@ -103,18 +153,32 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
 
     # 1. Check broker connectivity & reconciliation state first
     alerts: list[dict[str, Any]] = []
+    missing_inputs: list[str] = []
+    if inp.stop_loss is None or inp.stop_loss <= 0:
+        missing_inputs.append("stop_loss (not configured)")
+    if inp.target_price is None or inp.target_price <= 0:
+        missing_inputs.append("target_price (not configured)")
+    if inp.vwap is None or inp.vwap <= 0:
+        missing_inputs.append("vwap (awaiting verified volume candles)")
+
     if not inp.broker_connected or inp.reconciliation_status in ("ERROR", "RECONCILIATION REQUIRED"):
+        missing_inputs.append(f"broker_reconciliation ({inp.reconciliation_status})")
         alerts.append({
             "event_type": "BROKER_DISCONNECTED",
-            "severity": "CRITICAL",
+            "severity": "URGENT",
             "reason": f"Broker reconciliation status is {inp.reconciliation_status}; actual Groww position state cannot be confirmed.",
             "recommended_action": "Check Groww Connection and verify live position directly in Groww.",
         })
         return _build_result(
             inp=inp,
             action="BROKER RECONCILIATION REQUIRED",
+            severity="URGENT",
             monitoring_state="RECONCILIATION_REQUIRED",
             data_is_stale=True,
+            price_age_sec=None,
+            missing_inputs=missing_inputs,
+            trend_condition="UNKNOWN (BROKER UNSYNCED)",
+            momentum_condition="UNKNOWN",
             unrealised_pnl=None,
             pnl_pct=None,
             reason=(
@@ -123,6 +187,10 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             ),
             evidence=[f"Broker connected: {inp.broker_connected}", f"Reconciliation: {inp.reconciliation_status}"],
             alerts=alerts,
+            spoken_update=(
+                f"Urgent alert. Broker reconciliation is required for {inp.symbol}. "
+                f"Your Groww connection status is {inp.reconciliation_status}. Please verify your position directly on Groww."
+            ),
         )
 
     # 2. Check price freshness strictly — NEVER fire false stop/target alerts from stale prices!
@@ -132,6 +200,11 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
         price_age_sec = max(0.0, (now - pts).total_seconds())
 
     stale_limit = LIVE_TICK_STALE_SECONDS if inp.price_source == "groww_ws_ltp" else REST_QUOTE_STALE_SECONDS
+    if inp.current_ltp is None or inp.current_ltp <= 0:
+        missing_inputs.append("live_ltp")
+    if inp.price_timestamp is None:
+        missing_inputs.append("price_timestamp")
+
     is_stale = (
         inp.current_ltp is None
         or inp.current_ltp <= 0
@@ -147,12 +220,15 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
         pnl_pct = round((diff / inp.average_price) * 100.0, 2)
 
     if is_stale:
+        age_str = f"{round(price_age_sec, 1)}s" if price_age_sec is not None else "unknown"
+        if price_age_sec is not None and price_age_sec > stale_limit:
+            missing_inputs.append(f"fresh_price (age {age_str} > {stale_limit}s limit)")
         alerts.append({
             "event_type": "STALE_MARKET_DATA",
-            "severity": "HIGH",
+            "severity": "WARNING",
             "reason": (
                 f"No fresh verified market price for {inp.symbol} "
-                f"(source={inp.price_source}, age={round(price_age_sec, 1) if price_age_sec is not None else 'unknown'}s). "
+                f"(source={inp.price_source}, age={age_str}, missing={', '.join(missing_inputs)}). "
                 "Price-triggered stop/target alerts suppressed to prevent false alarms."
             ),
             "recommended_action": "Verify live quote in Groww before making exit decisions.",
@@ -160,19 +236,29 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
         return _build_result(
             inp=inp,
             action="DATA STALE",
+            severity="WARNING",
             monitoring_state="STALE_DATA",
             data_is_stale=True,
+            price_age_sec=price_age_sec,
+            missing_inputs=missing_inputs,
+            trend_condition="UNVERIFIED (DATA STALE)",
+            momentum_condition="UNVERIFIED",
             unrealised_pnl=unr_pnl,
             pnl_pct=pnl_pct,
             reason=(
                 f"DATA STALE — Latest observation for {inp.symbol} is unavailable or older than {stale_limit}s "
-                f"({inp.price_source}). Automated stop/target triggers paused until fresh Groww price arrives."
+                f"({inp.price_source}). Missing: {', '.join(missing_inputs) or 'fresh tick'}."
             ),
             evidence=[
                 f"Source: {inp.price_source}",
-                f"Age: {round(price_age_sec, 1)}s" if price_age_sec is not None else "No timestamp",
+                f"Age: {age_str}",
+                f"Missing: {', '.join(missing_inputs) or 'none'}",
             ],
             alerts=alerts,
+            spoken_update=(
+                f"Warning. Live market data for {inp.symbol} is stale. "
+                f"Actual risk cannot be reliably assessed right now. Please verify your position directly on Groww."
+            ),
         )
 
     assert inp.current_ltp is not None
@@ -276,93 +362,246 @@ def evaluate_single_position_surveillance(inp: SurveillanceInput) -> dict[str, A
             "recommended_action": "Check whether volume confirms trend continuation or reversal.",
         })
 
-    # 7. Final authoritative management action across all 10 Section 11 states
+    # 7. Additional deterministic risk detectors (support breakdown, rapid decline, volatility, volume selling)
+    support_broken = False
+    if inp.support_level is not None and inp.support_level > 0:
+        cmp_px = inp.latest_completed_close if inp.latest_completed_close is not None else ltp
+        if is_long and cmp_px < inp.support_level:
+            support_broken = True
+            evidence.append(f"Support ₹{inp.support_level:.2f} broken (₹{cmp_px:.2f})")
+            alerts.append({
+                "event_type": "SUPPORT_BREAKDOWN",
+                "severity": "WARNING",
+                "reason": f"{inp.symbol} moved below verified support level ₹{inp.support_level:.2f} (price ₹{cmp_px:.2f}).",
+                "recommended_action": "Review position immediately; downside risk increasing.",
+            })
+        elif (not is_long) and inp.resistance_level is not None and cmp_px > inp.resistance_level:
+            support_broken = True
+            evidence.append(f"Resistance ₹{inp.resistance_level:.2f} broken against short (₹{cmp_px:.2f})")
+            alerts.append({
+                "event_type": "SUPPORT_BREAKDOWN",
+                "severity": "WARNING",
+                "reason": f"Short {inp.symbol} broke above verified resistance ₹{inp.resistance_level:.2f}.",
+                "recommended_action": "Review short covering risk immediately.",
+            })
+
+    rapid_decline = bool(
+        inp.recent_drop_pct_5m is not None
+        and ((is_long and inp.recent_drop_pct_5m <= -1.0) or ((not is_long) and inp.recent_drop_pct_5m >= 1.0))
+    )
+    if rapid_decline:
+        evidence.append(f"Rapid 5m adverse move {inp.recent_drop_pct_5m:+.2f}%")
+        alerts.append({
+            "event_type": "RAPID_PRICE_DECLINE",
+            "severity": "WARNING",
+            "reason": f"{inp.symbol} experienced a rapid adverse move ({inp.recent_drop_pct_5m:+.2f}%) in recent bars.",
+            "recommended_action": "Review position risk and protective stop immediately in Groww.",
+        })
+
+    if inp.declining_volume_expansion:
+        evidence.append("Volume expansion accompanying adverse price move")
+        alerts.append({
+            "event_type": "SELLING_VOLUME_EXPANSION",
+            "severity": "WARNING",
+            "reason": f"{inp.symbol} shows elevated selling/adverse volume expansion.",
+            "recommended_action": "Monitor downside follow-through closely.",
+        })
+
+    if inp.volatility_expanding:
+        evidence.append("Intraday volatility expanding")
+
+    # Estimate net P&L early so spoken alerts include exact verified net P&L
+    _ch_preview = calculate_roundtrip_charges(
+        entry_price=Decimal(str(round(inp.average_price, 4))),
+        exit_price=Decimal(str(round(ltp, 4))),
+        quantity=qty_abs,
+        direction="BUY" if is_long else "SELL",
+        product="INTRADAY" if inp.product.upper() == "MIS" else "DELIVERY",
+    ) if (inp.average_price > 0 and qty_abs > 0) else None
+    est_net_preview = round(unr_pnl - float(_ch_preview.total_charges), 2) if (_ch_preview is not None and unr_pnl is not None) else None
+
+    # Compute trend & momentum descriptors deterministically
+    if vwap_broken and support_broken:
+        trend_condition = "BEARISH BREAKDOWN" if is_long else "BULLISH SQUEEZE"
+    elif vwap_broken:
+        trend_condition = "BELOW VWAP (WEAK)" if is_long else "ABOVE VWAP (WEAK)"
+    elif inp.vwap is not None:
+        trend_condition = "ABOVE VWAP (SUPPORTIVE)" if is_long else "BELOW VWAP (SUPPORTIVE)"
+    else:
+        trend_condition = "NEUTRAL (VWAP UNAVAILABLE)"
+
+    if rapid_decline or inp.declining_volume_expansion:
+        momentum_condition = "SHARP ADVERSE PRESSURE"
+    elif inp.momentum_weakening:
+        momentum_condition = "WEAKENING"
+    elif pnl_pct is not None and pnl_pct > 0.5:
+        momentum_condition = "CONSTRUCTIVE"
+    else:
+        momentum_condition = "STEADY"
+
+    # 8. Final authoritative management action across severity ladder INFO -> WATCH -> WARNING -> URGENT
     if stop_crossed:
-        action = "STOP-LOSS CROSSED"
+        action = "URGENT EXIT REVIEW"
+        severity = "URGENT"
         state = "STOP_BREACHED"
         reason = (
-            f"STOP-LOSS CROSSED / EXIT REVIEW — {inp.symbol} crossed protective stop-loss ₹{inp.stop_loss:.2f} (LTP ₹{ltp:.2f}). "
-            "Original trade thesis is invalidated. Check live Groww position before taking manual action."
+            f"URGENT EXIT REVIEW — {inp.symbol} crossed configured stop-loss ₹{inp.stop_loss:.2f} (LTP ₹{ltp:.2f}). "
+            "Original trade thesis is invalidated. Review live Groww position immediately."
         )
-        what_happened = f"{inp.symbol} traded at ₹{ltp:.2f}, crossing your predefined stop-loss at ₹{inp.stop_loss:.2f}."
-        why_it_matters = "The original trade thesis and risk boundary are breached."
-        what_to_monitor = "Verify live quote and order book in Groww immediately."
-        spoken = f"{inp.symbol}: Important update. Price has breached your predefined stop level at {inp.stop_loss:.2f} rupees. Please review the position in Groww immediately."
+        what_happened = f"{inp.symbol} traded at ₹{ltp:.2f}, crossing your configured stop-loss at ₹{inp.stop_loss:.2f}."
+        why_it_matters = "The configured risk boundary is breached; holding risks accelerating losses."
+        what_to_monitor = "Verify live quote and manage your exit manually on Groww immediately."
+        spoken = (
+            f"Urgent alert. Your {inp.symbol} position has crossed its configured stop-loss of {inp.stop_loss:.2f} rupees. "
+            f"Latest verified price is {_fmt_rs(ltp)}, compared with your entry price of {_fmt_rs(inp.average_price)}. "
+            f"Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. Please review the position immediately on Groww."
+        )
     elif inp.product.upper() == "MIS" and inp.market_is_open and ist_hhmm >= inp.squareoff_hhmm:
-        action = "EXIT REVIEW"
+        action = "URGENT EXIT REVIEW"
+        severity = "URGENT"
         state = "SQUAREOFF_WINDOW"
         reason = (
-            f"EXIT REVIEW — Intraday MIS square-off cutoff ({inp.squareoff_hhmm} IST) reached at {ist_hhmm} IST. "
+            f"URGENT EXIT REVIEW — Intraday MIS square-off cutoff ({inp.squareoff_hhmm} IST) reached at {ist_hhmm} IST. "
             "Close manually in Groww to avoid broker auto-square-off charges."
         )
         what_happened = f"IST clock reached {ist_hhmm} with open MIS position in {inp.symbol} at ₹{ltp:.2f}."
-        why_it_matters = f"Groww auto-square-off applies after {inp.squareoff_hhmm} IST and incurs extra square-off charges."
-        what_to_monitor = "Confirm manual exit fill in Groww."
-        spoken = f"{inp.symbol}: Intraday square-off window has started. Please review and close your intraday position manually in Groww."
+        why_it_matters = f"Groww auto-square-off applies after {inp.squareoff_hhmm} IST with additional charges."
+        what_to_monitor = "Confirm manual exit fill on Groww."
+        spoken = (
+            f"Urgent alert. Intraday square-off window has started for {inp.symbol}. "
+            f"Latest verified price is {_fmt_rs(ltp)}. Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. "
+            "Please review and close your intraday position manually on Groww."
+        )
+    elif rapid_decline and (vwap_broken or support_broken or (pnl_pct is not None and pnl_pct <= -1.25)):
+        action = "URGENT EXIT REVIEW"
+        severity = "URGENT"
+        state = "ADVERSE_SURGE"
+        cond_text = "price declined rapidly and broke key support or VWAP"
+        reason = (
+            f"URGENT EXIT REVIEW — {inp.symbol} at ₹{ltp:.2f} ({pnl_pct:+.2f}%): {cond_text}. "
+            "Review exit or risk reduction immediately on Groww."
+        )
+        what_happened = f"{inp.symbol} fell sharply to ₹{ltp:.2f} ({inp.recent_drop_pct_5m:+.2f}% recent move) alongside structure breakdown."
+        why_it_matters = "Rapid downside expansion with structural failure significantly increases tail-loss risk."
+        what_to_monitor = "Check Groww order book and decide on manual exit or stop tightening immediately."
+        spoken = (
+            f"Urgent position alert. {inp.symbol} is showing significant downside risk. "
+            f"The latest verified price is {_fmt_rs(ltp)}, compared with your entry price of {_fmt_rs(inp.average_price)}. "
+            f"Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. {cond_text}. "
+            "An exit review is recommended. Please review your position on Groww."
+        )
     elif target_reached:
         action = "TARGET REACHED"
+        severity = "INFO"
         state = "TARGET_HIT"
         reason = (
-            f"TARGET REACHED — {inp.symbol} reached ₹{inp.target_price:.2f} (LTP ₹{ltp:.2f}, unrealised ₹{unr_pnl:+.2f}). "
-            "Review partial/full profit booking or trail protective stop manually in Groww."
+            f"TARGET REACHED — {inp.symbol} reached ₹{inp.target_price:.2f} (LTP ₹{ltp:.2f}, gross ₹{unr_pnl:+.2f}). "
+            "Review profit protection or tightening your stop manually on Groww."
         )
-        what_happened = f"{inp.symbol} reached ₹{ltp:.2f}, meeting your target of ₹{inp.target_price:.2f}."
-        why_it_matters = "Planned reward target achieved; unprotected gains can reverse quickly intraday."
-        what_to_monitor = f"Next completed 1-minute candle above/below ₹{inp.target_price:.2f} or VWAP."
-        spoken = f"{inp.symbol}: Target reached at {ltp:.2f} rupees. Your position is currently in profit. Consider reviewing profit booking or tightening your stop in Groww."
+        what_happened = f"{inp.symbol} reached ₹{ltp:.2f}, meeting target ₹{inp.target_price:.2f}."
+        why_it_matters = "Planned reward target achieved; unprotected gains can reverse intraday."
+        what_to_monitor = f"Next completed candle around ₹{inp.target_price:.2f}."
+        spoken = (
+            f"Position update. {inp.symbol} has reached your target at {_fmt_rs(ltp)}. "
+            f"Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. Consider reviewing profit protection on Groww."
+        )
     elif stop_approaching:
-        action = "STOP-LOSS AT RISK"
+        action = "EXIT REVIEW"
+        severity = "WARNING"
         state = "NEAR_STOP"
         reason = (
-            f"STOP-LOSS AT RISK — {inp.symbol} (₹{ltp:.2f}) is approaching stop-loss ₹{inp.stop_loss:.2f}. "
-            "Reassess on next completed candle; do not widen stop-loss."
+            f"EXIT REVIEW — {inp.symbol} (₹{ltp:.2f}) is within 0.35% of stop-loss ₹{inp.stop_loss:.2f}. "
+            "Do not widen stop-loss."
         )
-        what_happened = f"{inp.symbol} moved to ₹{ltp:.2f}, within 0.35% of your stop-loss at ₹{inp.stop_loss:.2f}."
+        what_happened = f"{inp.symbol} moved to ₹{ltp:.2f}, approaching stop-loss ₹{inp.stop_loss:.2f}."
         why_it_matters = "Risk buffer is nearly exhausted; a completed close below stop invalidates the trade."
-        what_to_monitor = f"Watch whether the next completed 1-minute candle holds above ₹{inp.stop_loss:.2f}."
-        spoken = f"{inp.symbol}: Caution. Price is approaching your stop-loss at {inp.stop_loss:.2f} rupees. Monitor the next completed candle closely."
-    elif vwap_broken and pnl_pct is not None and pnl_pct < -0.5:
-        action = "VWAP BREAKDOWN"
-        state = "THESIS_WEAKENING"
-        reason = (
-            f"VWAP BREAKDOWN — {inp.symbol} closed on the wrong side of intraday VWAP ₹{inp.vwap:.2f} with unrealised P&L {pnl_pct:+.2f}%. "
-            "Evaluate reducing exposure or reviewing exit on completed candle confirmation."
+        what_to_monitor = f"Watch next completed candle against ₹{inp.stop_loss:.2f}."
+        spoken = (
+            f"Warning. {inp.symbol} is approaching your configured stop-loss of {inp.stop_loss:.2f} rupees. "
+            f"Latest verified price is {_fmt_rs(ltp)}. Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. "
+            "Please review your position on Groww."
         )
-        what_happened = f"{inp.symbol} lost intraday VWAP (₹{inp.vwap:.2f}) on a completed candle while unrealised P&L is {pnl_pct:+.2f}%."
-        why_it_matters = "Loss of VWAP indicates institutional intraday control shifted against the trade."
-        what_to_monitor = f"Monitor whether price reclaims VWAP ₹{inp.vwap:.2f} on the next completed candle or breaks lower."
-        spoken = f"{inp.symbol}: The latest completed candle has moved against intraday VWAP. Please review your position and risk level in Groww."
-    elif pnl_pct is not None and pnl_pct <= -1.25:
-        action = "MOMENTUM DETERIORATION"
+    elif (vwap_broken and (pnl_pct is not None and pnl_pct < -0.5)) or support_broken:
+        action = "EXIT REVIEW"
+        severity = "WARNING"
+        state = "THESIS_WEAKENING"
+        level_desc = (
+            f"below support ₹{inp.support_level:.2f}"
+            if (support_broken and inp.support_level is not None)
+            else f"on the wrong side of VWAP ₹{inp.vwap:.2f}"
+        )
+        reason = (
+            f"EXIT REVIEW — {inp.symbol} moved {level_desc} (LTP ₹{ltp:.2f}, {pnl_pct:+.2f}%). "
+            "Evaluate reducing exposure or exiting on completed candle confirmation."
+        )
+        what_happened = f"{inp.symbol} moved {level_desc} with gross P&L ₹{unr_pnl:+.2f}."
+        why_it_matters = "Loss of intraday VWAP or support shifts control against your position."
+        what_to_monitor = "Watch whether the next completed candle reclaims the broken level."
+        spoken = (
+            f"Attention. {inp.symbol} momentum is weakening and the price has moved {level_desc}. "
+            f"Your latest verified price is {_fmt_rs(ltp)} and estimated current net P&L is {_fmt_pnl_spoken(est_net_preview)}. "
+            "Please review your position now on Groww."
+        )
+    elif rapid_decline or inp.declining_volume_expansion or (pnl_pct is not None and pnl_pct <= -1.25):
+        action = "REDUCE EXPOSURE REVIEW"
+        severity = "WARNING"
         state = "MOMENTUM_WEAK"
         reason = (
-            f"MOMENTUM DETERIORATION — {inp.symbol} moved {pnl_pct:.2f}% against entry ₹{inp.average_price:.2f}. "
-            "Review exposure and stop-loss placement manually in Groww."
+            f"REDUCE EXPOSURE REVIEW — {inp.symbol} shows adverse move ({pnl_pct:+.2f}% vs entry ₹{inp.average_price:.2f}). "
+            "Review exposure and stop-loss placement manually on Groww."
         )
-        what_happened = f"{inp.symbol} is trading at ₹{ltp:.2f}, down {abs(pnl_pct):.2f}% from entry."
-        why_it_matters = "Adverse intraday momentum is expanding without confirmation of recovery."
-        what_to_monitor = f"Watch next completed 1m/5m candle and stop-loss {f'₹{inp.stop_loss:.2f}' if inp.stop_loss else '(currently unset)'}."
-        spoken = f"{inp.symbol}: Momentum is deteriorating against your entry price. Please review your stop-loss and exposure in Groww."
+        what_happened = f"{inp.symbol} is trading at ₹{ltp:.2f} ({pnl_pct:+.2f}% from entry) with elevated downside pressure."
+        why_it_matters = "Adverse momentum is expanding without confirmation of recovery."
+        what_to_monitor = f"Watch next completed candle and stop-loss {f'₹{inp.stop_loss:.2f}' if inp.stop_loss else '(currently unset)'}."
+        spoken = (
+            f"Warning. {inp.symbol} momentum is weakening against your entry price of {_fmt_rs(inp.average_price)}. "
+            f"Latest verified price is {_fmt_rs(ltp)}. Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. "
+            "Please review reducing exposure or tightening risk on Groww."
+        )
+    elif inp.momentum_weakening or inp.volatility_expanding or (pnl_pct is not None and pnl_pct <= -0.6):
+        action = "HOLD WITH CAUTION"
+        severity = "WATCH"
+        state = "CAUTION"
+        reason = (
+            f"HOLD WITH CAUTION — {inp.symbol} at ₹{ltp:.2f} ({pnl_pct:+.2f}%). "
+            "Early weakening or volatility expansion detected; watch next completed candle."
+        )
+        what_happened = f"{inp.symbol} shows early caution signals at ₹{ltp:.2f} ({pnl_pct:+.2f}%)."
+        why_it_matters = "Early deterioration often precedes VWAP or support breakdowns."
+        what_to_monitor = f"Monitor next completed 1m/5m candle{f' and VWAP ₹{inp.vwap:.2f}' if inp.vwap else ''}."
+        spoken = (
+            f"Watch alert. {inp.symbol} is showing early momentum weakening at {_fmt_rs(ltp)}. "
+            f"Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. Continue monitoring closely."
+        )
     else:
         action = "HOLD"
+        severity = "INFO"
         state = "MONITORING_OK"
-        vwap_clause = f"VWAP ₹{inp.vwap:.2f} remains supportive" if (inp.vwap and not vwap_broken) else "structure monitored"
-        sl_clause = f"stop-loss ₹{inp.stop_loss:.2f} intact" if inp.stop_loss else "no stop-loss configured (set one!)"
+        vwap_clause = f"VWAP ₹{inp.vwap:.2f} remains supportive" if (inp.vwap and not vwap_broken) else "structure monitored (VWAP unavailable)"
+        sl_clause = f"stop-loss ₹{inp.stop_loss:.2f} intact" if inp.stop_loss else "no stop-loss configured"
         reason = (
             f"HOLD — {inp.symbol} at ₹{ltp:.2f} ({pnl_pct:+.2f}%), {vwap_clause}, and {sl_clause}. "
             "Reassess on the next completed candle."
         )
         what_happened = f"{inp.symbol} is trading at ₹{ltp:.2f} ({pnl_pct:+.2f}% vs entry ₹{inp.average_price:.2f})."
         why_it_matters = f"{vwap_clause.capitalize()} and {sl_clause}."
-        what_to_monitor = f"Reassess on the next completed 1-minute candle{f' around VWAP ₹{inp.vwap:.2f}' if inp.vwap else ''}."
-        pnl_word = "in profit" if (unr_pnl or 0) >= 0 else "slightly below entry"
-        spoken = f"{inp.symbol}: Your position is currently {pnl_word}. No stop-loss breach detected. Continue monitoring on the next completed candle."
+        what_to_monitor = f"Reassess on the next completed candle{f' around VWAP ₹{inp.vwap:.2f}' if inp.vwap else ''}."
+        pnl_word = "in profit" if (est_net_preview or 0) > 0 else ("at a small loss" if (est_net_preview or 0) < 0 else "near breakeven")
+        spoken = (
+            f"{inp.symbol}: Your position is currently {pnl_word} at {_fmt_rs(ltp)}. "
+            f"Estimated net P&L is {_fmt_pnl_spoken(est_net_preview)}. No stop-loss breach detected."
+        )
 
     return _build_result(
         inp=inp,
         action=action,
+        severity=severity,
         monitoring_state=state,
         data_is_stale=False,
+        price_age_sec=price_age_sec,
+        missing_inputs=missing_inputs,
+        trend_condition=trend_condition,
+        momentum_condition=momentum_condition,
         unrealised_pnl=unr_pnl,
         pnl_pct=pnl_pct,
         reason=reason,
@@ -386,6 +625,11 @@ def _build_result(
     reason: str,
     evidence: list[str],
     alerts: list[dict[str, Any]],
+    severity: str = "INFO",
+    price_age_sec: float | None = None,
+    missing_inputs: list[str] | None = None,
+    trend_condition: str = "UNKNOWN",
+    momentum_condition: str = "UNKNOWN",
     what_happened: str | None = None,
     why_it_matters: str | None = None,
     what_to_monitor_next: str | None = None,
@@ -393,17 +637,38 @@ def _build_result(
 ) -> dict[str, Any]:
     est_charges: float | None = None
     est_net_pnl: float | None = None
-    if inp.current_ltp is not None and inp.current_ltp > 0 and inp.average_price > 0 and abs(inp.net_quantity) > 0:
+    exposure: float | None = None
+    qty_abs = abs(inp.net_quantity)
+    if inp.current_ltp is not None and inp.current_ltp > 0 and qty_abs > 0:
+        exposure = round(inp.current_ltp * qty_abs, 2)
+    if inp.current_ltp is not None and inp.current_ltp > 0 and inp.average_price > 0 and qty_abs > 0:
         ch = calculate_roundtrip_charges(
             entry_price=Decimal(str(round(inp.average_price, 4))),
             exit_price=Decimal(str(round(inp.current_ltp, 4))),
-            quantity=abs(inp.net_quantity),
+            quantity=qty_abs,
             direction="BUY" if inp.side.upper() in ("BUY", "LONG") else "SELL",
             product="INTRADAY" if inp.product.upper() == "MIS" else "DELIVERY",
         )
         est_charges = round(float(ch.total_charges), 2)
         if unrealised_pnl is not None:
             est_net_pnl = round(unrealised_pnl - est_charges, 2)
+
+    stop_or_support = (
+        f"Stop-loss ₹{inp.stop_loss:.2f} ({inp.stop_loss_source})"
+        if (inp.stop_loss is not None and inp.stop_loss > 0)
+        else (f"Support ₹{inp.support_level:.2f}" if inp.support_level is not None else "No stop-loss configured")
+    )
+    explanation_8pt = _build_eight_point_explanation(
+        what_happened=what_happened or reason,
+        ltp=inp.current_ltp,
+        entry_price=inp.average_price,
+        gross_pnl=unrealised_pnl,
+        net_pnl=est_net_pnl,
+        evidence=evidence,
+        stop_or_support=stop_or_support,
+        why_risky=why_it_matters or (evidence[0] if evidence else "Active risk surveillance condition."),
+        review_immediately=what_to_monitor_next or "Verify live Groww quote and next completed candle.",
+    )
 
     return {
         "trading_symbol": inp.symbol,
@@ -413,13 +678,24 @@ def _build_result(
         "net_quantity": inp.net_quantity,
         "average_entry_price": round(inp.average_price, 2),
         "current_ltp": round(inp.current_ltp, 2) if inp.current_ltp is not None else None,
+        "position_exposure": exposure,
         "unrealised_pnl": unrealised_pnl,
         "estimated_charges": est_charges,
         "estimated_net_pnl": est_net_pnl,
         "pnl_pct": pnl_pct,
         "stop_loss": inp.stop_loss,
+        "stop_loss_source": inp.stop_loss_source,
         "target_price": inp.target_price,
+        "target_source": inp.target_source,
         "vwap": round(inp.vwap, 2) if inp.vwap is not None else None,
+        "support_level": round(inp.support_level, 2) if inp.support_level is not None else None,
+        "resistance_level": round(inp.resistance_level, 2) if inp.resistance_level is not None else None,
+        "trend_condition": trend_condition,
+        "momentum_condition": momentum_condition,
+        "severity": severity,
+        "data_age_sec": round(price_age_sec, 1) if price_age_sec is not None else None,
+        "missing_inputs": list(missing_inputs or []),
+        "latest_alert_delivery_status": inp.latest_alert_delivery_status,
         "candle_timeframe": "1m / 5m",
         "latest_completed_candle": (
             {"close": inp.latest_completed_close, "open": inp.latest_completed_open, "timestamp": inp.latest_completed_ts}
@@ -433,6 +709,7 @@ def _build_result(
         "last_broker_sync_timestamp": inp.broker_sync_timestamp.astimezone(IST).isoformat() if inp.broker_sync_timestamp else None,
         "monitoring_state": monitoring_state,
         "suggested_action": action,
+        "explanation": explanation_8pt,
         "briefing": {
             "what_happened": what_happened or reason,
             "why_it_matters": why_it_matters or (evidence[0] if evidence else "Active risk surveillance condition."),
@@ -482,6 +759,41 @@ class PositionSurveillanceEngine:
     def clear_dedup_cache(self) -> None:
         self._dedup_cache.clear()
 
+    def mark_browser_delivered(
+        self,
+        alert_id: int,
+        *,
+        displayed: bool = True,
+        client_id: str | None = None,
+    ) -> bool:
+        """Record browser receipt/display confirmation for an alert."""
+        matched = False
+        for rec in self.delivery_log:
+            if rec.get("alert_id") == alert_id:
+                ds = rec.setdefault("delivery_states", {})
+                ds["browser_received"] = True
+                ds["browser_notification_displayed"] = bool(displayed)
+                ds["browser_received_at_ist"] = datetime.now(IST).isoformat()
+                if client_id:
+                    ds["browser_client_id"] = client_id
+                matched = True
+        return matched
+
+    def get_delivery_status(self) -> dict[str, Any]:
+        """Return truthful delivery pipeline counters across recent dispatched alerts."""
+        items = list(self.delivery_log)
+        return {
+            "total_dispatched": len(items),
+            "persisted": sum(1 for r in items if (r.get("delivery_states") or {}).get("event_persisted")),
+            "ws_delivered": sum(1 for r in items if (r.get("delivery_states") or {}).get("websocket_delivered")),
+            "browser_received": sum(1 for r in items if (r.get("delivery_states") or {}).get("browser_received")),
+            "browser_displayed": sum(1 for r in items if (r.get("delivery_states") or {}).get("browser_notification_displayed")),
+            "failed": sum(1 for r in items if (r.get("delivery_states") or {}).get("delivery_failed")),
+            "raw_ws_sockets": stream_hub.client_count,
+            "unique_browser_sessions": stream_hub.unique_client_count,
+            "external_push_status": "NOT_CONFIGURED",
+        }
+
     async def dispatch_alert(
         self,
         db: Session,
@@ -521,10 +833,10 @@ class PositionSurveillanceEngine:
 
         # Only report websocket_delivered=True if at least 1 active browser WS received it
         ws_delivered = False
-        active_ws = getattr(stream_hub, "client_count", len(getattr(stream_hub, "_clients", ())))
+        active_ws = stream_hub.client_count
         if active_ws > 0:
             try:
-                await stream_hub.broadcast({
+                sent_count = await stream_hub.broadcast({
                     "type": "POSITION_SURVEILLANCE_ALERT",
                     "data": {
                         "id": persisted_id,
@@ -539,7 +851,7 @@ class PositionSurveillanceEngine:
                         "recommended_action": recommended_action,
                     },
                 })
-                ws_delivered = True
+                ws_delivered = sent_count > 0
             except Exception:
                 ws_delivered = False
 
@@ -555,11 +867,12 @@ class PositionSurveillanceEngine:
             "severity": severity,
             "reason": reason,
             "recommended_action": recommended_action,
-            # Truthful 6-state delivery audit (Section 16)
+            # Truthful delivery lifecycle tracking
             "delivery_states": {
                 "event_created": True,
                 "event_persisted": persisted_id is not None,
                 "websocket_delivered": ws_delivered,
+                "browser_received": False,
                 "browser_notification_displayed": False,
                 "remote_push_delivered": False,
                 "remote_push_status": "NOT_CONFIGURED",
@@ -624,10 +937,17 @@ class PositionSurveillanceEngine:
             if not res.get("deduplicated"):
                 dispatched_alerts.append(res)
 
+        # Ensure EVERY current open Groww position has highest-priority WS subscription
+        if open_rows and phase.get("is_open") and conn and conn.status == "CONNECTED":
+            try:
+                from app.providers.groww.live_service import groww_live_service
+                groww_live_service.ensure_open_positions_subscribed(db)
+            except Exception as exc:
+                logger.warning("Open-position WS subscription check warning: %s", exc)
+
         monitored_positions: list[dict[str, Any]] = []
         candle_sources = CANDLE_SOURCES_BY_MODE.get(active_mode, ("groww_historical_candles", "groww_live_canonical"))
         ws_diag = groww_feed_manager.get_diagnostics()
-        latest_ticks = getattr(groww_feed_manager, "latest_ticks", {}) or {}
 
         for p in open_rows:
             sym = p.trading_symbol.upper()
@@ -677,11 +997,17 @@ class PositionSurveillanceEngine:
                         price_source = f"DELAYED:{d_obs.source}"
                         price_ts = d_obs.provider_timestamp or d_obs.received_at
 
-            # Fetch completed 1m/5m candles for VWAP & candle structure (never mix incomplete as confirmed)
+            # Fetch completed 1m/5m candles for VWAP, S/R, momentum & volatility (never mix incomplete as confirmed)
             vwap_val: float | None = None
+            support_lvl: float | None = None
+            resistance_lvl: float | None = None
             comp_close: float | None = None
             comp_open: float | None = None
             comp_ts: str | None = None
+            recent_drop_5m: float | None = None
+            vol_expanding = False
+            dec_vol_expansion = False
+            mom_weakening = False
             forming: dict[str, Any] | None = None
             if inst is not None:
                 c_rows = (
@@ -715,6 +1041,36 @@ class PositionSurveillanceEngine:
                     ]
                     vwap_series = compute_vwap(comp_bars)
                     vwap_val = vwap_series[-1] if vwap_series else None
+
+                    # Support / resistance from prior completed bars (exclude latest bar so breakdown is detectable)
+                    prior = comp_bars[:-1][-20:] if len(comp_bars) >= 5 else []
+                    if prior:
+                        support_lvl = round(min(b.low for b in prior), 2)
+                        resistance_lvl = round(max(b.high for b in prior), 2)
+
+                    # Rapid adverse move over last 3-5 completed bars
+                    if len(comp_bars) >= 4 and comp_bars[-4].close > 0:
+                        recent_drop_5m = round(((comp_bars[-1].close - comp_bars[-4].close) / comp_bars[-4].close) * 100.0, 2)
+
+                    # Volatility expansion & declining volume expansion
+                    if len(comp_bars) >= 8:
+                        recent_ranges = [(b.high - b.low) for b in comp_bars[-3:]]
+                        base_ranges = [(b.high - b.low) for b in comp_bars[-8:-3]]
+                        avg_base = sum(base_ranges) / max(1, len(base_ranges))
+                        if avg_base > 0 and (sum(recent_ranges) / len(recent_ranges)) > avg_base * 1.6:
+                            vol_expanding = True
+                        r_vols = [b.volume for b in comp_bars[-3:] if b.volume is not None and b.volume > 0]
+                        b_vols = [b.volume for b in comp_bars[-8:-3] if b.volume is not None and b.volume > 0]
+                        if r_vols and b_vols:
+                            avg_bv = sum(b_vols) / len(b_vols)
+                            if avg_bv > 0 and (sum(r_vols) / len(r_vols)) > avg_bv * 1.5 and recent_drop_5m is not None:
+                                if (p.quantity > 0 and recent_drop_5m < -0.4) or (p.quantity < 0 and recent_drop_5m > 0.4):
+                                    dec_vol_expansion = True
+                        # Consecutive weakening closes
+                        if p.quantity > 0 and comp_bars[-1].close < comp_bars[-2].close < comp_bars[-3].close:
+                            mom_weakening = True
+                        elif p.quantity < 0 and comp_bars[-1].close > comp_bars[-2].close > comp_bars[-3].close:
+                            mom_weakening = True
                 if incomplete:
                     fc = incomplete[-1]
                     forming = {
@@ -729,6 +1085,20 @@ class PositionSurveillanceEngine:
                     }
 
             side = "BUY" if p.quantity > 0 else "SHORT"
+            latest_deliv = next(
+                (r for r in self.delivery_log if r.get("symbol") == sym),
+                None,
+            )
+            deliv_label = "NONE"
+            if latest_deliv:
+                ds = latest_deliv.get("delivery_states") or {}
+                if ds.get("browser_notification_displayed"):
+                    deliv_label = "BROWSER_DISPLAYED"
+                elif ds.get("websocket_delivered"):
+                    deliv_label = "WS_DELIVERED"
+                elif ds.get("event_persisted"):
+                    deliv_label = "DB_PERSISTED"
+
             result = evaluate_single_position_surveillance(
                 SurveillanceInput(
                     symbol=sym,
@@ -744,15 +1114,24 @@ class PositionSurveillanceEngine:
                     broker_connected=bool(conn and conn.status == "CONNECTED"),
                     reconciliation_status=recon["reconciliation_status"],
                     stop_loss=float(p.configured_stop_loss) if p.configured_stop_loss is not None else None,
+                    stop_loss_source="USER_CONFIGURED" if p.configured_stop_loss is not None else "UNCONFIGURED",
                     target_price=float(p.configured_target) if p.configured_target is not None else None,
+                    target_source="USER_CONFIGURED" if p.configured_target is not None else "UNCONFIGURED",
                     vwap=vwap_val,
+                    support_level=support_lvl,
+                    resistance_level=resistance_lvl,
                     latest_completed_close=comp_close,
                     latest_completed_open=comp_open,
                     latest_completed_ts=comp_ts,
                     forming_candle=forming,
+                    recent_drop_pct_5m=recent_drop_5m,
+                    volatility_expanding=vol_expanding,
+                    declining_volume_expansion=dec_vol_expansion,
+                    momentum_weakening=mom_weakening,
                     squareoff_hhmm=sq_hhmm,
                     market_is_open=bool(phase.get("is_open")),
                     now_utc=now,
+                    latest_alert_delivery_status=deliv_label,
                 )
             )
             result["company_name"] = inst.company_name if inst and inst.company_name else sym

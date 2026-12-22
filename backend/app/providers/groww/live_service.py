@@ -25,6 +25,7 @@ from app import database
 from app.config import IST
 from app.models.tables import (
     ActualGrowwHolding,
+    ActualGrowwPosition,
     BrokerConnection,
     DataQualityLog,
     InstrumentMaster,
@@ -148,9 +149,17 @@ class GrowwLiveFeedService:
         return (tok or "").strip(), conn
 
     def _collect_target_instruments(self, db: Session) -> list[InstrumentMaster]:
-        """Collect 11-stock core universe + benchmark indices + any actual Groww holdings."""
+        """Collect instruments with open Groww intraday positions at HIGHEST priority,
+        followed by actual Groww holdings, 11-stock core universe, and benchmark indices.
+
+        Open positions are NEVER filtered out by scanner, liquidity, or excluded_stocks rules.
+        """
+        open_pos_syms = [
+            p.trading_symbol.upper()
+            for p in db.query(ActualGrowwPosition).filter(ActualGrowwPosition.quantity != 0).all()
+        ]
         holding_syms = [h.trading_symbol.upper() for h in db.query(ActualGrowwHolding).all()]
-        eq_syms = list(dict.fromkeys([*GROWW_CORE_UNIVERSE_11, *holding_syms]))
+        eq_syms = list(dict.fromkeys([*open_pos_syms, *holding_syms, *GROWW_CORE_UNIVERSE_11]))
         idx_syms = [s for s, _name, _exch in SUPPORTED_INDICES]
 
         rows = (
@@ -161,7 +170,6 @@ class GrowwLiveFeedService:
             )
             .all()
         )
-        # Prefer NSE for equities and exact exchange for indices
         idx_exch_map = {s: ex for s, _name, ex in SUPPORTED_INDICES}
         picked: dict[tuple[str, bool], InstrumentMaster] = {}
         for r in rows:
@@ -174,7 +182,88 @@ class GrowwLiveFeedService:
                     picked[(r.trading_symbol, False)] = r
                 elif (r.trading_symbol, False) not in picked:
                     picked[(r.trading_symbol, False)] = r
-        return list(picked.values())
+
+        ordered: list[InstrumentMaster] = []
+        for sym in eq_syms:
+            if (sym, False) in picked:
+                ordered.append(picked[(sym, False)])
+        for sym in idx_syms:
+            if (sym, True) in picked:
+                ordered.append(picked[(sym, True)])
+        return ordered
+
+    def ensure_open_positions_subscribed(self, db: Session) -> dict[str, Any]:
+        """Immediately subscribe any open ActualGrowwPosition symbols to GrowwFeed at highest priority."""
+        open_pos_syms = list(
+            dict.fromkeys(
+                p.trading_symbol.upper()
+                for p in db.query(ActualGrowwPosition).filter(ActualGrowwPosition.quantity != 0).all()
+            )
+        )
+        if not open_pos_syms:
+            return {"subscribed": [], "newly_added": [], "count": 0, "reason": "No open intraday positions."}
+
+        rows = (
+            db.query(InstrumentMaster)
+            .filter(
+                InstrumentMaster.segment == "CASH",
+                InstrumentMaster.trading_symbol.in_(open_pos_syms),
+            )
+            .all()
+        )
+        picked: dict[str, InstrumentMaster] = {}
+        for r in rows:
+            if r.exchange == "NSE":
+                picked[r.trading_symbol.upper()] = r
+            elif r.trading_symbol.upper() not in picked:
+                picked[r.trading_symbol.upper()] = r
+
+        missing_from_ws = [
+            inst
+            for sym, inst in picked.items()
+            if inst.exchange_token and str(inst.exchange_token) not in groww_feed_manager.subscriptions
+        ]
+        if not missing_from_ws:
+            return {
+                "subscribed": list(picked.keys()),
+                "newly_added": [],
+                "count": len(picked),
+                "ws_status": groww_feed_manager.status,
+            }
+
+        sub_items = [
+            {
+                "exchange": inst.exchange,
+                "segment": inst.segment,
+                "exchange_token": inst.exchange_token,
+                "trading_symbol": inst.trading_symbol,
+                "is_index": False,
+                "priority": "OPEN_POSITION",
+            }
+            for inst in missing_from_ws
+            if inst.exchange_token
+        ]
+        groww_feed_manager.subscribe(sub_items)
+
+        token, conn = self._resolve_active_token(db)
+        if token and conn and conn.entitlement_live_data:
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                loop = None
+            res = groww_feed_manager.start_live_feed(token, sub_items, loop=loop)
+            return {
+                "subscribed": list(picked.keys()),
+                "newly_added": [i.trading_symbol for i in missing_from_ws],
+                "count": len(picked),
+                "ws_result": res,
+            }
+        return {
+            "subscribed": list(picked.keys()),
+            "newly_added": [i.trading_symbol for i in missing_from_ws],
+            "count": len(picked),
+            "ws_status": groww_feed_manager.status,
+        }
 
     def ensure_websocket_connected(self, db: Session) -> dict[str, Any]:
         """Connect single backend GrowwFeed WebSocket for active universe + indices."""
@@ -419,12 +508,22 @@ class GrowwLiveFeedService:
             inst = db.query(InstrumentMaster).filter_by(exchange="NSE", segment="CASH", trading_symbol=sym).first()
             if not inst:
                 continue
+            interval_map = {
+                "1m": "1minute",
+                "1minute": "1minute",
+                "5m": "5minute",
+                "5minute": "5minute",
+                "15m": "15minute",
+                "15minute": "15minute",
+            }
+            groww_iv = interval_map.get(interval.lower(), "5minute")
+            norm_iv = "1m" if groww_iv == "1minute" else ("15m" if groww_iv == "15minute" else "5m")
             try:
                 hist_norm = await client.get_historical_candles(
                     sym,
                     start_time=now - timedelta(days=2),
                     end_time=now,
-                    candle_interval="5minute" if interval == "5m" else "15minute",
+                    candle_interval=groww_iv,
                     exchange=inst.exchange,
                     segment=inst.segment,
                     groww_symbol=inst.groww_symbol,
@@ -453,8 +552,8 @@ class GrowwLiveFeedService:
                 hist_bars,
                 symbol=sym,
                 exchange=inst.exchange,
-                source_interval=interval,
-                target_timeframe=interval,
+                source_interval=norm_iv,
+                target_timeframe=norm_iv,
                 provider="groww_historical_candles",
                 reference_now_utc=now,
             )

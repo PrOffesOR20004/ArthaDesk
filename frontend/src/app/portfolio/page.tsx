@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, FileSpreadsheet, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiFetch, formatINR, formatIST, formatPct } from "@/lib/api";
 import { Card, DataSourceBadge, DomainBanner, EmptyState, MetricCard, StatusBadge, stateTone } from "@/components/ui";
+import { LivePositionsPanel } from "@/components/LivePositionsPanel";
 
 const SAMPLE_TRADEBOOK_CSV = `date,symbol,exchange,action,quantity,price,charges,trade_id,notes
 2025-10-15,RELIANCE,NSE,BUY,10,1320.00,18.50,GRW-1001,Initial delivery lot
@@ -169,6 +170,9 @@ export default function GrowwPortfolioPage() {
 
       {syncMsg && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">{syncMsg}</div>}
       {err && <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">{err}</div>}
+
+      {/* Prominent MY LIVE POSITIONS Panel (P0 — Actual Groww Intraday + Voice Alerts) */}
+      <LivePositionsPanel />
 
       {/* Section 1: Verified Actual Groww Summary & 5-Ledger Strip */}
       <div className="space-y-3">

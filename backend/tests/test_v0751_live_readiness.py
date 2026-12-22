@@ -134,7 +134,7 @@ def test_dynamic_stage_c_d_mover_promotion_elevates_emerging_mover_like_belrise(
 
 
 def test_ten_state_position_briefing_natural_voice_and_hold_anti_spam():
-    assert len(VALID_SURVEILLANCE_ACTIONS) == 10
+    assert len(VALID_SURVEILLANCE_ACTIONS) == 8
     now = datetime(2026, 12, 22, 5, 0, tzinfo=timezone.utc)
 
     # 1. Stop-loss crossed produces 4-part briefing + natural voice (no raw JSON/tool names)
@@ -149,12 +149,13 @@ def test_ten_state_position_briefing_natural_voice_and_hold_anti_spam():
             latest_completed_close=1289.0, ist_hhmm="10:30", now_utc=now,
         )
     )
-    assert sl_res["suggested_action"] == "STOP-LOSS CROSSED"
+    assert sl_res["suggested_action"] == "URGENT EXIT REVIEW"
+    assert sl_res["severity"] == "URGENT"
     assert set(sl_res["briefing"].keys()) == {"what_happened", "why_it_matters", "what_to_monitor_next", "action"}
     assert "{" not in sl_res["spoken_update"] and "tool" not in sl_res["spoken_update"].lower()
     assert sl_res["estimated_charges"] is not None and sl_res["estimated_charges"] > 0
 
-    # 2. VWAP breakdown state
+    # 2. VWAP breakdown state -> EXIT REVIEW (WARNING)
     vwap_res = evaluate_single_position_surveillance(
         SurveillanceInput(
             symbol="RELIANCE", exchange="NSE", product="MIS", side="BUY",
@@ -166,7 +167,8 @@ def test_ten_state_position_briefing_natural_voice_and_hold_anti_spam():
             latest_completed_close=1293.0, ist_hhmm="10:35", now_utc=now,
         )
     )
-    assert vwap_res["suggested_action"] == "VWAP BREAKDOWN"
+    assert vwap_res["suggested_action"] == "EXIT REVIEW"
+    assert vwap_res["severity"] == "WARNING"
 
     # 3. Unchanged HOLD ticks MUST NOT spam updates
     eng = PositionSurveillanceEngine()

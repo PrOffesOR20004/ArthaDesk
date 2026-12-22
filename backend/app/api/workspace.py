@@ -132,8 +132,15 @@ def remove_stock_from_watchlist(watchlist_id: int, symbol: str, db: Session = De
 
 @router.get("/alerts")
 def list_alerts(db: Session = Depends(get_db)) -> dict[str, Any]:
+    from app.services.position_surveillance import position_surveillance_engine
+
     rules = db.query(AlertRule).order_by(AlertRule.created_at.desc()).all()
     history = db.query(AlertHistory).order_by(AlertHistory.triggered_at.desc()).limit(100).all()
+    delivery_by_id = {
+        rec["alert_id"]: rec.get("delivery_states", {})
+        for rec in position_surveillance_engine.delivery_log
+        if rec.get("alert_id") is not None
+    }
     return {
         "rules": [
             {
@@ -162,11 +169,63 @@ def list_alerts(db: Session = Depends(get_db)) -> dict[str, Any]:
                 "setup_still_valid": h.setup_still_valid,
                 "acknowledged": h.acknowledged,
                 "triggered_at": h.triggered_at.isoformat(),
+                "delivery_states": delivery_by_id.get(
+                    h.id,
+                    {
+                        "event_created": True,
+                        "event_persisted": True,
+                        "websocket_delivered": False,
+                        "browser_received": False,
+                        "browser_notification_displayed": False,
+                        "remote_push_status": "NOT_CONFIGURED",
+                    },
+                ),
             }
             for h in history
         ],
         "unacknowledged_count": sum(1 for h in history if not h.acknowledged),
+        "delivery_summary": position_surveillance_engine.get_delivery_status(),
     }
+
+
+@router.get("/alerts/delivery-status")
+def get_alert_delivery_status(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Truthful alert delivery diagnostics (raw sockets vs unique browser sessions, acks, external channels)."""
+    from app.providers.groww.feed import stream_hub
+    from app.services.position_surveillance import position_surveillance_engine
+
+    hub_stats = stream_hub.get_stats()
+    return {
+        "ws_hub": hub_stats,
+        "delivery": position_surveillance_engine.get_delivery_status(),
+        "db_total_alerts": db.query(AlertHistory).count(),
+        "db_unacknowledged_alerts": db.query(AlertHistory).filter(AlertHistory.acknowledged.is_(False)).count(),
+        "external_channels": {
+            "web_push": "NOT_CONFIGURED",
+            "telegram": "NOT_CONFIGURED",
+            "email": "NOT_CONFIGURED",
+        },
+    }
+
+
+@router.post("/alerts/{alert_id}/delivered")
+def mark_alert_browser_delivered(alert_id: int, displayed: bool = True, client_id: str | None = None) -> dict[str, Any]:
+    """Record explicit browser receipt & display confirmation (proves delivery beyond DB persistence)."""
+    from app.services.position_surveillance import position_surveillance_engine
+
+    ok = position_surveillance_engine.mark_browser_delivered(alert_id, displayed=displayed, client_id=client_id)
+    return {"alert_id": alert_id, "recorded": ok, "displayed": displayed, "client_id": client_id}
+
+
+@router.post("/alerts/{alert_id}/resolve")
+def resolve_alert(alert_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    h = db.query(AlertHistory).filter_by(id=alert_id).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    h.acknowledged = True
+    h.setup_still_valid = False
+    db.commit()
+    return {"id": h.id, "acknowledged": True, "resolved": True}
 
 
 @router.post("/alerts/rules")
