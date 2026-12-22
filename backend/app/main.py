@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
 from app import database
-from app.api import ai_assistant, auth, groww, intraday_v075, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, v070_terminal, workspace
+from app.api import ai_assistant, auth, decisions_v080, groww, intraday_v075, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, v070_terminal, workspace
 from app.ai.proactive_monitor import proactive_monitor_worker
 from app.config import configure_logging, get_settings
 from app.models import tables  # noqa: F401
@@ -227,6 +227,7 @@ def create_app() -> FastAPI:
     app.include_router(strategies.router)
     app.include_router(portfolio.router)
     app.include_router(v070_terminal.router)
+    app.include_router(decisions_v080.router)
     app.include_router(intraday_v075.router)
     app.include_router(paper.router)
     app.include_router(replay_backtest.router)

@@ -16,6 +16,7 @@ import { apiFetch, formatINR, formatIST, formatNum, formatPct } from "@/lib/api"
 import { useDataMode, useSymbolTick } from "@/lib/dataMode";
 import { CandlestickChart } from "@/components/CandlestickChart";
 import { LivePositionsPanel } from "@/components/LivePositionsPanel";
+import { PlainEnglishDecisionBanner } from "@/components/PlainEnglishDecisionBanner";
 import { Card, DataSourceBadge, StatusBadge } from "@/components/ui";
 
 const SCANNER_TABS = [
@@ -110,6 +111,9 @@ export default function IntradayCommandCentrePage() {
 
   return (
     <div className="space-y-6 min-w-0 max-w-full">
+      {/* Plain-English Decisions First (v0.8.0) */}
+      <PlainEnglishDecisionBanner />
+
       {/* Prominent MY LIVE POSITIONS Panel (P0 — Always visible independent of scanner/filters) */}
       <LivePositionsPanel />
 
