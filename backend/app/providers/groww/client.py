@@ -188,6 +188,8 @@ class GrowwCategoryRateLimiter:
         self._day_windows: dict[str, deque[float]] = {k: deque() for k in self.LIMITS}
         self.total_requests: dict[str, int] = {k: 0 for k in self.LIMITS}
         self.throttled_waits: int = 0
+        self.priority_yields: int = 0
+        self.high_priority_reserve_pct: float = 0.20  # Reserve 20% minute budget for open-position surveillance
 
     def classify_path(self, path: str) -> str:
         p = path.lower()
@@ -197,21 +199,40 @@ class GrowwCategoryRateLimiter:
             return "live_data"
         return "non_trading"
 
-    async def acquire(self, category: str) -> None:
-        cat = category if category in self.LIMITS else "non_trading"
-        max_sec, max_min, max_day = self.LIMITS[cat]
-        now = time.monotonic()
-
+    def _prune(self, cat: str, now: float) -> None:
         sec_q = self._sec_windows[cat]
         min_q = self._min_windows[cat]
         day_q = self._day_windows[cat]
-
         while sec_q and now - sec_q[0] >= 1.0:
             sec_q.popleft()
         while min_q and now - min_q[0] >= 60.0:
             min_q.popleft()
         while day_q and now - day_q[0] >= 86400.0:
             day_q.popleft()
+
+    def remaining_minute_budget(self, category: str = "live_data") -> int:
+        cat = category if category in self.LIMITS else "non_trading"
+        now = time.monotonic()
+        self._prune(cat, now)
+        _, max_min, _ = self.LIMITS[cat]
+        return max(0, max_min - len(self._min_windows[cat]))
+
+    def has_background_headroom(self, category: str = "live_data", needed: int = 1) -> bool:
+        """True when background scanners can consume `needed` requests without eating the HIGH-priority reserve."""
+        cat = category if category in self.LIMITS else "non_trading"
+        _, max_min, _ = self.LIMITS[cat]
+        reserve = int(max_min * self.high_priority_reserve_pct)
+        return (self.remaining_minute_budget(cat) - reserve) >= max(1, needed)
+
+    async def acquire(self, category: str, priority: str = "NORMAL") -> None:
+        cat = category if category in self.LIMITS else "non_trading"
+        max_sec, max_min, max_day = self.LIMITS[cat]
+        now = time.monotonic()
+        self._prune(cat, now)
+
+        sec_q = self._sec_windows[cat]
+        min_q = self._min_windows[cat]
+        day_q = self._day_windows[cat]
 
         if max_day is not None and len(day_q) >= max_day:
             raise ProviderError(
@@ -221,11 +242,18 @@ class GrowwCategoryRateLimiter:
                 category="RATE_LIMITED",
             )
 
+        # Low-priority background scanners yield when minute budget enters the HIGH-priority reserve zone
+        effective_max_min = max_min
+        if priority.upper() == "LOW":
+            effective_max_min = max(1, int(max_min * (1.0 - self.high_priority_reserve_pct)))
+
         wait_s = 0.0
         if len(sec_q) >= max_sec:
             wait_s = max(wait_s, 1.0 - (now - sec_q[0]) + 0.01)
-        if len(min_q) >= max_min:
+        if len(min_q) >= effective_max_min:
             wait_s = max(wait_s, 60.0 - (now - min_q[0]) + 0.05)
+            if priority.upper() == "LOW" and len(min_q) < max_min:
+                self.priority_yields += 1
 
         if wait_s > 0:
             self.throttled_waits += 1
@@ -239,9 +267,21 @@ class GrowwCategoryRateLimiter:
         self.total_requests[cat] += 1
 
     def stats(self) -> dict[str, Any]:
+        now = time.monotonic()
+        last_60s: dict[str, int] = {}
+        remaining_60s: dict[str, int] = {}
+        for k, (_, max_min, _) in self.LIMITS.items():
+            self._prune(k, now)
+            used = len(self._min_windows[k])
+            last_60s[k] = used
+            remaining_60s[k] = max(0, max_min - used)
         return {
             "total_requests_by_category": dict(self.total_requests),
+            "requests_last_60s": last_60s,
+            "remaining_minute_budget": remaining_60s,
             "throttled_waits": self.throttled_waits,
+            "priority_yields": self.priority_yields,
+            "high_priority_reserve_pct": self.high_priority_reserve_pct,
             "limits": {
                 k: {"per_sec": v[0], "per_min": v[1], "per_24h": v[2]}
                 for k, v in self.LIMITS.items()
@@ -883,6 +923,19 @@ class GrowwAPIClient(MarketDataProvider):
             (avg_price * Decimal(vol)) if (avg_price is not None and vol is not None) else None
         )
 
+        buy_levels = [
+            {"price": float(b["price"]), "quantity": int(b.get("quantity") or 0)}
+            for b in buy_depth[:5]
+            if isinstance(b, dict) and b.get("price") is not None
+        ]
+        sell_levels = [
+            {"price": float(s["price"]), "quantity": int(s.get("quantity") or 0)}
+            for s in sell_depth[:5]
+            if isinstance(s, dict) and s.get("price") is not None
+        ]
+        depth_buy_qty_5 = sum(lv["quantity"] for lv in buy_levels) if buy_levels else None
+        depth_sell_qty_5 = sum(lv["quantity"] for lv in sell_levels) if sell_levels else None
+
         return NormalizedQuote(
             trading_symbol=trading_symbol.upper(),
             exchange=exchange.upper(),
@@ -914,7 +967,14 @@ class GrowwAPIClient(MarketDataProvider):
             source="groww_rest_quote",
             data_classification="LIVE",
             quality_status="VALID",
-            raw_metadata={"total_buy_quantity": payload.get("total_buy_quantity"), "total_sell_quantity": payload.get("total_sell_quantity")},
+            raw_metadata={
+                "total_buy_quantity": payload.get("total_buy_quantity"),
+                "total_sell_quantity": payload.get("total_sell_quantity"),
+                "depth_buy_qty_5": depth_buy_qty_5,
+                "depth_sell_qty_5": depth_sell_qty_5,
+                "buy_levels": buy_levels,
+                "sell_levels": sell_levels,
+            },
         )
 
     async def get_ltp_batch(

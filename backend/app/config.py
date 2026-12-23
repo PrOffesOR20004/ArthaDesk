@@ -54,6 +54,17 @@ class Settings(BaseSettings):
     # Hard guardrail: live order execution is strictly prohibited in initial release (Spec §53)
     live_order_execution_enabled: bool = Field(default=False)
 
+    # Optional TrueData isolated testing & historical replay feed (backend-only; NEVER production failover)
+    truedata_enabled: bool = Field(default=False)
+    truedata_username: str = Field(default="")
+    truedata_password: str = Field(default="")
+    truedata_mode: str = Field(default="testing")
+    truedata_replay_enabled: bool = Field(default=False)
+    truedata_live_paper_enabled: bool = Field(default=False)
+    truedata_live_url: str = Field(default="push.truedata.in")
+    truedata_replay_url: str = Field(default="replay.truedata.in")
+    truedata_port: int = Field(default=8082)
+
     # ArthaDesk v0.7.4.1 AI Provider & Research Configuration (FCC-first; backend-only; optional)
     ai_preferred_provider: str = Field(default="fcc")  # fcc | auto | ollama | anthropic | deterministic
     anthropic_api_key: str = Field(default="")
@@ -95,7 +106,7 @@ class SecretRedactingFilter(logging.Filter):
         ),
         (
             re.compile(
-                r"((?:api_key|api_secret|access_token|totp_secret|totp|checksum|password|token)\s*[\"']?\s*[=:]\s*[\"']?)([^\s,&\"'}]+)",
+                r"((?:api_key|api_secret|access_token|totp_secret|totp|checksum|password|token|truedata_username|truedata_password)\s*[\"']?\s*[=:]\s*[\"']?)([^\s,&\"'}]+)",
                 re.IGNORECASE,
             ),
             r"\1[REDACTED]",

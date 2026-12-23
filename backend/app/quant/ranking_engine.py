@@ -33,7 +33,11 @@ CORE_LONG_STRATEGIES = [
     "orb_retest_v1",
     "vwap_pullback_v1",
     "ema_trend_v1",
+    "volume_breakout_v1",
     "pdh_breakout_long_v1",
+    "gap_and_go_long_v1",
+    "support_bounce_long_v1",
+    "momentum_continuation_long_v1",
 ]
 
 CORE_SHORT_STRATEGIES = [
@@ -42,6 +46,10 @@ CORE_SHORT_STRATEGIES = [
     "ema_bearish_trend_short_v1",
     "pdl_breakdown_short_v1",
     "failed_bullish_breakout_short_v1",
+    "volume_breakdown_short_v1",
+    "gap_down_continuation_short_v1",
+    "resistance_rejection_short_v1",
+    "momentum_continuation_short_v1",
 ]
 
 

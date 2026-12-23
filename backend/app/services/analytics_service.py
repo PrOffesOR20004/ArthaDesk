@@ -21,14 +21,10 @@ from app.models.tables import (
 )
 
 DEFAULT_WATCHLISTS: list[tuple[str, str, list[str]]] = [
-    ("Intraday Candidates", "intraday", ["RELIANCE", "HDFCBANK", "ICICIBANK", "SBIN", "TCS", "INFY"]),
+    ("My Personal Watchlist", "custom", []),
+    ("My Investments", "portfolio", []),
     ("ORB Breakouts", "orb", []),
     ("ORB Breakdowns", "orb", []),
-    ("Banking", "sector", ["HDFCBANK", "ICICIBANK", "SBIN", "KOTAKBANK", "AXISBANK"]),
-    ("IT", "sector", ["TCS", "INFY", "HCLTECH", "WIPRO", "TECHM"]),
-    ("Pharma", "sector", ["SUNPHARMA", "DRREDDY", "CIPLA", "APOLLOHOSP"]),
-    ("My Investments", "portfolio", []),
-    ("Stocks Under Observation", "custom", ["LT", "MARUTI", "TATAMOTORS", "BHARTIARTL"]),
 ]
 
 DEFAULT_STRATEGIES: list[tuple[str, str, str, str, str, str, dict[str, Any]]] = [

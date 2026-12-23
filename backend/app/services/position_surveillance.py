@@ -1192,6 +1192,346 @@ class PositionSurveillanceEngine:
         self.last_snapshot = snapshot
         return snapshot
 
+    async def poll_high_priority_quotes_for_open_positions(self, db: Session) -> dict[str, Any]:
+        """Priority-1 fast quote poll (3-5s target) ONLY for open paper + actual positions.
+
+        Uses Groww /v1/live-data/quote (verified volume + 5-level depth) via shared rate limiter.
+        Never exhausts API budget; gracefully aborts on 401/expired token.
+        """
+        open_actual_syms = [
+            p.trading_symbol.upper()
+            for p in db.query(ActualGrowwPosition).filter(ActualGrowwPosition.quantity != 0).all()
+        ]
+        open_paper_syms = [
+            p.trading_symbol.upper()
+            for p in db.query(PaperPosition).filter(PaperPosition.quantity != 0).all()
+        ]
+        all_open_syms = sorted(set(open_actual_syms + open_paper_syms))
+        if not all_open_syms:
+            return {"ok": True, "polled": 0, "symbols": []}
+
+        conn = db.query(BrokerConnection).filter_by(provider="groww").first()
+        token = decrypt_secret(conn.encrypted_access_token) if conn else ""
+        if not token:
+            return {"ok": False, "polled": 0, "error": "Groww access token unavailable."}
+
+        client = GrowwAPIClient(access_token=token)
+        polled = 0
+        for sym in all_open_syms:
+            if groww_rate_limiter.remaining_minute_budget("live_data") <= 2:
+                break
+            inst = (
+                db.query(InstrumentMaster)
+                .filter_by(exchange="NSE", segment="CASH", trading_symbol=sym)
+                .first()
+            )
+            if not inst:
+                continue
+            try:
+                q = await client.get_quote(sym, exchange="NSE", segment="CASH")
+                if q.ltp is not None and q.ltp > 0:
+                    db.add(
+                        MarketObservation(
+                            instrument_id=inst.id,
+                            source="groww_rest_quote",
+                            data_classification="LIVE",
+                            quality_status=q.quality_status or "VALID",
+                            ltp=q.ltp,
+                            open_price=q.open_price,
+                            high_price=q.high_price,
+                            low_price=q.low_price,
+                            prev_close=q.prev_close,
+                            average_price=q.average_price,
+                            change_abs=q.change_abs,
+                            change_pct=q.change_pct,
+                            volume=q.volume,
+                            traded_value=q.traded_value,
+                            bid_price=q.bid_price,
+                            ask_price=q.ask_price,
+                            bid_qty=q.bid_qty,
+                            ask_qty=q.ask_qty,
+                            provider_timestamp=q.provider_timestamp,
+                            received_at=q.received_at,
+                            raw_metadata=q.raw_metadata or {},
+                        )
+                    )
+                    polled += 1
+            except Exception as exc:
+                logger.debug("High-priority open-position quote poll failed for %s: %s", sym, exc)
+                if "401" in str(exc) or "EXPIRED" in str(exc).upper():
+                    break
+        if polled > 0:
+            db.commit()
+        return {"ok": True, "polled": polled, "symbols": all_open_syms}
+
+    async def evaluate_open_paper_positions(
+        self,
+        db: Session,
+        *,
+        now_utc: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Evaluate all open PaperPosition rows (strictly separated from Actual Groww positions).
+
+        Never disables/delays hard stop-loss protection; uses Groww primary quotes first and
+        Yahoo backup (explicitly tagged delayed) only when Groww is unavailable.
+        """
+        now = now_utc or datetime.now(timezone.utc)
+        phase = get_market_phase(now)
+        active_mode = get_active_data_mode(db)
+        settings_row = db.query(UserSetting).first()
+        sq_hhmm = settings_row.intraday_squareoff_time_ist if settings_row else "15:15"
+        candle_sources = CANDLE_SOURCES_BY_MODE.get(active_mode, ("groww_historical_candles", "groww_live_canonical"))
+
+        paper_rows = (
+            db.query(PaperPosition)
+            .filter(PaperPosition.quantity != 0)
+            .order_by(PaperPosition.trading_symbol.asc())
+            .all()
+        )
+        monitored_paper: list[dict[str, Any]] = []
+        dispatched_alerts: list[dict[str, Any]] = []
+
+        for pp in paper_rows:
+            sym = pp.trading_symbol.upper()
+            inst = (
+                db.query(InstrumentMaster)
+                .filter_by(exchange="NSE", segment="CASH", trading_symbol=sym)
+                .first()
+                or db.query(InstrumentMaster)
+                .filter_by(segment="CASH", trading_symbol=sym)
+                .first()
+            )
+            ltp: float | None = None
+            price_source = "NO_DATA"
+            price_ts: datetime | None = None
+            cum_vol: int | None = None
+            buy_depth_5: int | None = None
+            sell_depth_5: int | None = None
+
+            if inst is not None:
+                g_obs = (
+                    db.query(MarketObservation)
+                    .filter(
+                        MarketObservation.instrument_id == inst.id,
+                        MarketObservation.source.in_(("groww_rest_quote", "groww_ws_ltp", "groww_rest_ltp", "groww_rest_ohlc")),
+                    )
+                    .order_by(MarketObservation.id.desc())
+                    .first()
+                )
+                if g_obs is not None and g_obs.ltp is not None:
+                    ltp = float(g_obs.ltp)
+                    price_source = g_obs.source
+                    price_ts = g_obs.provider_timestamp or g_obs.received_at
+                    cum_vol = g_obs.volume
+                    rm = g_obs.raw_metadata or {}
+                    buy_depth_5 = rm.get("depth_buy_qty_5") or rm.get("total_buy_quantity") or g_obs.bid_qty
+                    sell_depth_5 = rm.get("depth_sell_qty_5") or rm.get("total_sell_quantity") or g_obs.ask_qty
+                else:
+                    y_obs = (
+                        db.query(MarketObservation)
+                        .filter(
+                            MarketObservation.instrument_id == inst.id,
+                            MarketObservation.source.in_(("yahoo_finance_demo_quote", "yahoo_finance_demo_candle")),
+                        )
+                        .order_by(MarketObservation.id.desc())
+                        .first()
+                    )
+                    if y_obs is not None and y_obs.ltp is not None:
+                        ltp = float(y_obs.ltp)
+                        price_source = f"DELAYED_BACKUP:{y_obs.source}"
+                        price_ts = y_obs.provider_timestamp or y_obs.received_at
+                        cum_vol = y_obs.volume
+
+            vwap_val = support_lvl = resistance_lvl = comp_close = comp_open = recent_drop_5m = None
+            comp_ts = None
+            lower_low_flag = ema_det_flag = False
+            if inst is not None:
+                c_rows = (
+                    db.query(OHLCVCandle)
+                    .filter(
+                        OHLCVCandle.instrument_id == inst.id,
+                        OHLCVCandle.interval.in_(("1m", "5m")),
+                        OHLCVCandle.source.in_(candle_sources),
+                        OHLCVCandle.is_complete.is_(True),
+                    )
+                    .order_by(OHLCVCandle.timestamp.desc())
+                    .limit(60)
+                    .all()
+                )
+                c_rows.reverse()
+                if c_rows:
+                    comp_close = float(c_rows[-1].close)
+                    comp_open = float(c_rows[-1].open)
+                    comp_ts = c_rows[-1].timestamp.astimezone(IST).isoformat()
+                    bars = [
+                        CandleBar(
+                            timestamp=c.timestamp.replace(tzinfo=timezone.utc) if c.timestamp.tzinfo is None else c.timestamp,
+                            open=float(c.open), high=float(c.high), low=float(c.low), close=float(c.close),
+                            volume=c.volume, interval=c.interval, is_complete=c.is_complete,
+                            volume_source=c.volume_source, source=c.source,
+                            data_classification=c.data_classification, quality_status=c.quality_status,
+                        )
+                        for c in c_rows
+                    ]
+                    vs = compute_vwap(bars)
+                    vwap_val = vs[-1] if vs else None
+                    prior = bars[:-1][-20:] if len(bars) >= 5 else []
+                    if prior:
+                        support_lvl = round(min(b.low for b in prior), 2)
+                        resistance_lvl = round(max(b.high for b in prior), 2)
+                    if len(bars) >= 4 and bars[-4].close > 0:
+                        recent_drop_5m = round(((bars[-1].close - bars[-4].close) / bars[-4].close) * 100.0, 2)
+                    if len(bars) >= 3:
+                        lower_low_flag = (
+                            (bars[-1].low < bars[-2].low < bars[-3].low)
+                            if pp.quantity > 0
+                            else (bars[-1].high > bars[-2].high > bars[-3].high)
+                        )
+                    if len(bars) >= 21:
+                        e9 = compute_ema([b.close for b in bars], 9)
+                        e21 = compute_ema([b.close for b in bars], 21)
+                        if e9[-1] is not None and e21[-1] is not None:
+                            ema_det_flag = (e9[-1] < e21[-1]) if pp.quantity > 0 else (e9[-1] > e21[-1])
+
+            side = "BUY" if pp.quantity > 0 else "SHORT"
+            avg_px = float(pp.avg_entry_price)
+            unr_preview = (
+                round(((ltp - avg_px) * abs(pp.quantity)) if pp.quantity > 0 else ((avg_px - ltp) * abs(pp.quantity)), 2)
+                if (ltp is not None and avg_px > 0)
+                else None
+            )
+            telem = self.telemetry.record_and_analyze(
+                key=f"PAPER:{pp.id}:{sym}",
+                side=side,
+                ts=price_ts or now,
+                ltp=ltp,
+                cumulative_volume=cum_vol,
+                buy_depth_5=int(buy_depth_5) if buy_depth_5 is not None else None,
+                sell_depth_5=int(sell_depth_5) if sell_depth_5 is not None else None,
+                unrealised_pnl_inr=unr_preview,
+                cfg=self.config,
+            )
+            mkt_weak = evaluate_broad_market_weakness(
+                db,
+                sector=(inst.sector if inst else None),
+                cfg=self.config,
+                now_utc=now,
+            )
+
+            res = evaluate_single_position_surveillance(
+                SurveillanceInput(
+                    symbol=sym,
+                    exchange=pp.exchange,
+                    product="MIS" if pp.product_type.upper() == "INTRADAY" else "CNC",
+                    side=side,
+                    net_quantity=pp.quantity,
+                    average_price=avg_px,
+                    current_ltp=ltp,
+                    price_source=price_source,
+                    price_timestamp=price_ts,
+                    broker_sync_timestamp=pp.opened_at,
+                    broker_connected=True,
+                    reconciliation_status="PAPER_SIMULATOR",
+                    stop_loss=float(pp.stop_loss) if pp.stop_loss is not None else None,
+                    stop_loss_source="PAPER_TRADE_PLAN" if pp.stop_loss is not None else "UNCONFIGURED",
+                    target_price=float(pp.target_price) if pp.target_price is not None else None,
+                    target_source="PAPER_TRADE_PLAN" if pp.target_price is not None else "UNCONFIGURED",
+                    vwap=vwap_val,
+                    support_level=support_lvl,
+                    resistance_level=resistance_lvl,
+                    latest_completed_close=comp_close,
+                    latest_completed_open=comp_open,
+                    latest_completed_ts=comp_ts,
+                    recent_drop_pct_5m=recent_drop_5m,
+                    squareoff_hhmm=sq_hhmm,
+                    market_is_open=bool(phase.get("is_open")),
+                    now_utc=now,
+                    position_domain="PAPER_SIMULATOR",
+                    heavy_selling_detected=telem["heavy_selling_detected"],
+                    volume_pace_ratio=telem["volume_pace_ratio"],
+                    order_book_pressure_detected=telem["order_book_pressure_detected"],
+                    order_book_sell_ratio=telem["order_book_sell_ratio"],
+                    bid_depth_shrinking=telem["bid_depth_shrinking"],
+                    mfe_peak_inr=telem["mfe_peak_inr"],
+                    mfe_giveback_pct=telem["mfe_giveback_pct"],
+                    mfe_giveback_threshold_pct=self.config.mfe_giveback_trigger_pct,
+                    lower_low_formed=lower_low_flag,
+                    ema_deteriorating=ema_det_flag,
+                    broad_market_selloff=mkt_weak["market_selloff_detected"],
+                    nifty_change_window_pct=mkt_weak["nifty_change_window_pct"],
+                    nifty_below_vwap=mkt_weak["nifty_below_vwap"],
+                )
+            )
+            res["position_id"] = pp.id
+            res["company_name"] = inst.company_name if inst and inst.company_name else sym
+            monitored_paper.append(res)
+
+            for a in res["triggered_alerts"]:
+                disp = await self.dispatch_alert(
+                    db,
+                    symbol=sym,
+                    position_label=f"PAPER {pp.product_type} {side} ({pp.quantity})",
+                    event_type=a["event_type"],
+                    price=ltp,
+                    source=price_source,
+                    severity=a["severity"],
+                    reason=a["reason"],
+                    recommended_action=a["recommended_action"],
+                    now=now,
+                )
+                if not disp.get("deduplicated"):
+                    dispatched_alerts.append(disp)
+
+        paper_snap = {
+            "evaluated_at_ist": now.astimezone(IST).isoformat(),
+            "open_paper_count": len(monitored_paper),
+            "paper_open_positions_surveillance": monitored_paper,
+            "dispatched_alerts": dispatched_alerts,
+            "live_order_execution_enabled": False,
+        }
+        self.last_paper_snapshot = paper_snap
+        return paper_snap
+
+    def get_warning_summary(self) -> dict[str, Any]:
+        """Dashboard summary of open positions under surveillance and active Upgrade-2 warnings."""
+        actual_items = (self.last_snapshot or {}).get("actual_open_intraday_trades") or []
+        paper_items = (getattr(self, "last_paper_snapshot", None) or {}).get("paper_open_positions_surveillance") or []
+        all_items = list(actual_items) + list(paper_items)
+
+        heavy_selling = 0
+        order_book = 0
+        mfe_giveback = 0
+        market_weakness = 0
+        for item in all_items:
+            ev_types = {a.get("event_type") for a in (item.get("triggered_alerts") or [])}
+            if "HEAVY_SELLING_DETECTED" in ev_types or "HEAVY_BUYING_DETECTED" in ev_types:
+                heavy_selling += 1
+            if "SELL_SIDE_ORDER_BOOK_PRESSURE" in ev_types or "BUY_SIDE_ORDER_BOOK_PRESSURE" in ev_types:
+                order_book += 1
+            if "MFE_GIVEBACK_URGENT_EXIT" in ev_types:
+                mfe_giveback += 1
+            if "MARKET_WIDE_SELLOFF" in ev_types:
+                market_weakness += 1
+
+        from dataclasses import asdict as _asdict
+        from app.providers.groww.client import groww_rate_limiter as _rl
+
+        cfg_obj = getattr(self, "config", None)
+        return {
+            "last_run_at_ist": self.last_run_at.astimezone(IST).isoformat() if self.last_run_at else None,
+            "open_actual_positions_count": len(actual_items),
+            "open_paper_positions_count": len(paper_items),
+            "total_positions_under_surveillance": len(all_items),
+            "active_warnings": {
+                "heavy_selling_warnings": heavy_selling,
+                "order_book_imbalance_warnings": order_book,
+                "mfe_giveback_warnings": mfe_giveback,
+                "market_weakness_warnings": market_weakness,
+            },
+            "config": _asdict(cfg_obj) if cfg_obj is not None else {},
+            "api_rate_limiter": _rl.stats(),
+        }
+
     def start(self) -> None:
         if self._task is not None and not self._task.done():
             return

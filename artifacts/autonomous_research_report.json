@@ -1,0 +1,2772 @@
+{
+  "generated_at_ist": "2026-12-23T14:25:19.411349+05:30",
+  "duration_sec": 93.85,
+  "live_order_execution_enabled": false,
+  "dataset_summary": {
+    "candle_source": "groww_historical_candles",
+    "symbols_loaded": 50,
+    "total_causal_samples": 66620,
+    "genuine_5level_depth_rows": 1615,
+    "acceptance_thresholds": {
+      "min_profit_factor": 1.3,
+      "max_drawdown_pct": 15.0,
+      "min_oos_trades": 20,
+      "normal_slippage_bps": 5.0,
+      "stressed_slippage_bps": 15.0,
+      "initial_capital_inr": 10000.0,
+      "risk_per_trade_pct": 1.5,
+      "max_daily_loss_pct": 3.0
+    }
+  },
+  "summary": {
+    "total_training_iterations": 21,
+    "total_models_evaluated": 8,
+    "total_configurations_evaluated": 42,
+    "models_improved_over_baseline": [
+      "market_regime_model",
+      "breakout_prediction_model",
+      "momentum_continuation_model",
+      "volume_anomaly_model",
+      "volatility_expansion_model",
+      "reversal_prediction_model",
+      "liquidity_risk_model"
+    ],
+    "models_paper_approved": [],
+    "models_rejected": [
+      "market_regime_model",
+      "breakout_prediction_model",
+      "momentum_continuation_model",
+      "volume_anomaly_model",
+      "volatility_expansion_model",
+      "reversal_prediction_model",
+      "liquidity_risk_model"
+    ],
+    "models_research_data_blocked": [
+      "market_depth_model"
+    ],
+    "best_performing_model": "volume_anomaly_model",
+    "worst_performing_model": "volatility_expansion_model"
+  },
+  "models": [
+    {
+      "model_id": "market_regime_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-13.19)",
+        "LOW_PROFIT_FACTOR (0.537 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-9.63%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-26.63)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-1189.31)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.5586,
+        "recall": 0.4484,
+        "f1": 0.4975,
+        "fpr": 0.1072,
+        "fnr": 0.5516,
+        "roc_auc": 0.7975,
+        "brier_score": 0.1412,
+        "positive_rate": 0.2322
+      },
+      "selected_oos_economics": {
+        "n_trades": 73,
+        "win_rate_pct": 38.36,
+        "net_pnl": -962.91,
+        "net_return_pct": -9.63,
+        "net_expectancy": -13.19,
+        "profit_factor": 0.537,
+        "max_drawdown_pct": 10.58,
+        "sharpe": -2.35,
+        "sortino": -4.5,
+        "leave_best_symbol_out_net_pnl": -1189.31,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 38,
+            "net_pnl": -1111.65,
+            "win_rate_pct": 23.7
+          },
+          "TRENDING_BEARISH": {
+            "trades": 6,
+            "net_pnl": 79.6,
+            "win_rate_pct": 66.7
+          },
+          "TRENDING_BULLISH": {
+            "trades": 19,
+            "net_pnl": -54.67,
+            "win_rate_pct": 57.9
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 10,
+            "net_pnl": 123.81,
+            "win_rate_pct": 40.0
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 55,
+        "win_rate_pct": 30.91,
+        "net_pnl": -1464.88,
+        "net_return_pct": -14.65,
+        "net_expectancy": -26.63,
+        "profit_factor": 0.283,
+        "max_drawdown_pct": 15.33,
+        "sharpe": -4.19,
+        "sortino": -6.83,
+        "leave_best_symbol_out_net_pnl": -1611.77,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 27,
+            "net_pnl": -1225.63,
+            "win_rate_pct": 14.8
+          },
+          "TRENDING_BEARISH": {
+            "trades": 4,
+            "net_pnl": -60.68,
+            "win_rate_pct": 25.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 15,
+            "net_pnl": -262.91,
+            "win_rate_pct": 53.3
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 9,
+            "net_pnl": 84.34,
+            "win_rate_pct": 44.4
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 0.278,
+            "recall": 0.5376,
+            "f1": 0.3665,
+            "fpr": 0.2756,
+            "fnr": 0.4624,
+            "roc_auc": 0.6972,
+            "brier_score": 0.2192,
+            "positive_rate": 0.1648
+          },
+          "oos_metrics": {
+            "precision": 0.3638,
+            "recall": 0.7633,
+            "f1": 0.4928,
+            "fpr": 0.4037,
+            "fnr": 0.2367,
+            "roc_auc": 0.7426,
+            "brier_score": 0.2589,
+            "positive_rate": 0.2322
+          },
+          "economic_oos": {
+            "n_trades": 68,
+            "win_rate_pct": 29.41,
+            "net_pnl": -1286.76,
+            "net_return_pct": -12.87,
+            "net_expectancy": -18.92,
+            "profit_factor": 0.345,
+            "max_drawdown_pct": 13.76,
+            "sharpe": -3.83,
+            "sortino": -6.6,
+            "leave_best_symbol_out_net_pnl": -1464.84,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 41,
+                "net_pnl": -1023.88,
+                "win_rate_pct": 24.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 13,
+                "net_pnl": -238.9,
+                "win_rate_pct": 46.2
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -86.03,
+                "win_rate_pct": 20.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 9,
+                "net_pnl": 62.05,
+                "win_rate_pct": 33.3
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 51,
+            "win_rate_pct": 23.53,
+            "net_pnl": -1745.86,
+            "net_return_pct": -17.46,
+            "net_expectancy": -34.23,
+            "profit_factor": 0.148,
+            "max_drawdown_pct": 17.74,
+            "sharpe": -5.84,
+            "sortino": -8.51,
+            "leave_best_symbol_out_net_pnl": -1852.28,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 32,
+                "net_pnl": -1304.48,
+                "win_rate_pct": 15.6
+              },
+              "TRENDING_BULLISH": {
+                "trades": 9,
+                "net_pnl": -371.69,
+                "win_rate_pct": 33.3
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -139.61,
+                "win_rate_pct": 25.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 6,
+                "net_pnl": 69.92,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.5037,
+            "recall": 0.338,
+            "f1": 0.4046,
+            "fpr": 0.0657,
+            "fnr": 0.662,
+            "roc_auc": 0.7916,
+            "brier_score": 0.115,
+            "positive_rate": 0.1648
+          },
+          "oos_metrics": {
+            "precision": 0.5586,
+            "recall": 0.4484,
+            "f1": 0.4975,
+            "fpr": 0.1072,
+            "fnr": 0.5516,
+            "roc_auc": 0.7975,
+            "brier_score": 0.1412,
+            "positive_rate": 0.2322
+          },
+          "economic_oos": {
+            "n_trades": 73,
+            "win_rate_pct": 38.36,
+            "net_pnl": -962.91,
+            "net_return_pct": -9.63,
+            "net_expectancy": -13.19,
+            "profit_factor": 0.537,
+            "max_drawdown_pct": 10.58,
+            "sharpe": -2.35,
+            "sortino": -4.5,
+            "leave_best_symbol_out_net_pnl": -1189.31,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 38,
+                "net_pnl": -1111.65,
+                "win_rate_pct": 23.7
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": 79.6,
+                "win_rate_pct": 66.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 19,
+                "net_pnl": -54.67,
+                "win_rate_pct": 57.9
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 10,
+                "net_pnl": 123.81,
+                "win_rate_pct": 40.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 55,
+            "win_rate_pct": 30.91,
+            "net_pnl": -1464.88,
+            "net_return_pct": -14.65,
+            "net_expectancy": -26.63,
+            "profit_factor": 0.283,
+            "max_drawdown_pct": 15.33,
+            "sharpe": -4.19,
+            "sortino": -6.83,
+            "leave_best_symbol_out_net_pnl": -1611.77,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 27,
+                "net_pnl": -1225.63,
+                "win_rate_pct": 14.8
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -60.68,
+                "win_rate_pct": 25.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 15,
+                "net_pnl": -262.91,
+                "win_rate_pct": 53.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 9,
+                "net_pnl": 84.34,
+                "win_rate_pct": 44.4
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.4601,
+            "recall": 0.4934,
+            "f1": 0.4761,
+            "fpr": 0.1143,
+            "fnr": 0.5066,
+            "roc_auc": 0.7936,
+            "brier_score": 0.1317,
+            "positive_rate": 0.1648
+          },
+          "oos_metrics": {
+            "precision": 0.5035,
+            "recall": 0.6321,
+            "f1": 0.5605,
+            "fpr": 0.1886,
+            "fnr": 0.3679,
+            "roc_auc": 0.7991,
+            "brier_score": 0.1563,
+            "positive_rate": 0.2322
+          },
+          "economic_oos": {
+            "n_trades": 70,
+            "win_rate_pct": 34.29,
+            "net_pnl": -985.78,
+            "net_return_pct": -9.86,
+            "net_expectancy": -14.08,
+            "profit_factor": 0.484,
+            "max_drawdown_pct": 10.75,
+            "sharpe": -2.65,
+            "sortino": -4.92,
+            "leave_best_symbol_out_net_pnl": -1211.55,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 38,
+                "net_pnl": -901.54,
+                "win_rate_pct": 23.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 17,
+                "net_pnl": -251.75,
+                "win_rate_pct": 47.1
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": 2.49,
+                "win_rate_pct": 50.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 9,
+                "net_pnl": 165.02,
+                "win_rate_pct": 44.4
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 51,
+            "win_rate_pct": 29.41,
+            "net_pnl": -1527.58,
+            "net_return_pct": -15.28,
+            "net_expectancy": -29.95,
+            "profit_factor": 0.224,
+            "max_drawdown_pct": 15.56,
+            "sharpe": -4.75,
+            "sortino": -7.81,
+            "leave_best_symbol_out_net_pnl": -1674.08,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 28,
+                "net_pnl": -1271.53,
+                "win_rate_pct": 14.3
+              },
+              "TRENDING_BULLISH": {
+                "trades": 12,
+                "net_pnl": -272.92,
+                "win_rate_pct": 50.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 3,
+                "net_pnl": -79.49,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 8,
+                "net_pnl": 96.36,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "breakout_prediction_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-16.82)",
+        "LOW_PROFIT_FACTOR (0.369 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-10.93%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-27.76)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-1236.7)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.2189,
+        "recall": 0.0454,
+        "f1": 0.0752,
+        "fpr": 0.0226,
+        "fnr": 0.9546,
+        "roc_auc": 0.7117,
+        "brier_score": 0.1058,
+        "positive_rate": 0.1225
+      },
+      "selected_oos_economics": {
+        "n_trades": 65,
+        "win_rate_pct": 21.54,
+        "net_pnl": -1093.25,
+        "net_return_pct": -10.93,
+        "net_expectancy": -16.82,
+        "profit_factor": 0.369,
+        "max_drawdown_pct": 13.14,
+        "sharpe": -3.36,
+        "sortino": -5.38,
+        "leave_best_symbol_out_net_pnl": -1236.7,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 19,
+            "net_pnl": -424.22,
+            "win_rate_pct": 26.3
+          },
+          "TRENDING_BEARISH": {
+            "trades": 6,
+            "net_pnl": -138.53,
+            "win_rate_pct": 16.7
+          },
+          "TRENDING_BULLISH": {
+            "trades": 28,
+            "net_pnl": -460.46,
+            "win_rate_pct": 25.0
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 12,
+            "net_pnl": -70.04,
+            "win_rate_pct": 8.3
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 50,
+        "win_rate_pct": 18.0,
+        "net_pnl": -1388.13,
+        "net_return_pct": -13.88,
+        "net_expectancy": -27.76,
+        "profit_factor": 0.189,
+        "max_drawdown_pct": 14.99,
+        "sharpe": -4.85,
+        "sortino": -6.52,
+        "leave_best_symbol_out_net_pnl": -1428.94,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 12,
+            "net_pnl": -469.65,
+            "win_rate_pct": 8.3
+          },
+          "TRENDING_BEARISH": {
+            "trades": 5,
+            "net_pnl": -255.93,
+            "win_rate_pct": 0.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 25,
+            "net_pnl": -615.51,
+            "win_rate_pct": 28.0
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 8,
+            "net_pnl": -47.04,
+            "win_rate_pct": 12.5
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 0.1821,
+            "recall": 0.5377,
+            "f1": 0.2721,
+            "fpr": 0.2943,
+            "fnr": 0.4623,
+            "roc_auc": 0.6723,
+            "brier_score": 0.2309,
+            "positive_rate": 0.1086
+          },
+          "oos_metrics": {
+            "precision": 0.1836,
+            "recall": 0.7192,
+            "f1": 0.2926,
+            "fpr": 0.4462,
+            "fnr": 0.2808,
+            "roc_auc": 0.6709,
+            "brier_score": 0.3012,
+            "positive_rate": 0.1225
+          },
+          "economic_oos": {
+            "n_trades": 71,
+            "win_rate_pct": 32.39,
+            "net_pnl": -1195.74,
+            "net_return_pct": -11.96,
+            "net_expectancy": -16.84,
+            "profit_factor": 0.386,
+            "max_drawdown_pct": 12.89,
+            "sharpe": -3.46,
+            "sortino": -6.01,
+            "leave_best_symbol_out_net_pnl": -1375.65,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 43,
+                "net_pnl": -942.76,
+                "win_rate_pct": 27.9
+              },
+              "TRENDING_BULLISH": {
+                "trades": 13,
+                "net_pnl": -239.57,
+                "win_rate_pct": 46.2
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": -77.13,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 9,
+                "net_pnl": 63.72,
+                "win_rate_pct": 33.3
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 53,
+            "win_rate_pct": 24.53,
+            "net_pnl": -1730.34,
+            "net_return_pct": -17.3,
+            "net_expectancy": -32.65,
+            "profit_factor": 0.165,
+            "max_drawdown_pct": 17.58,
+            "sharpe": -5.67,
+            "sortino": -8.44,
+            "leave_best_symbol_out_net_pnl": -1836.93,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 33,
+                "net_pnl": -1202.26,
+                "win_rate_pct": 18.2
+              },
+              "TRENDING_BULLISH": {
+                "trades": 10,
+                "net_pnl": -458.56,
+                "win_rate_pct": 30.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -139.61,
+                "win_rate_pct": 25.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 6,
+                "net_pnl": 70.09,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.371,
+            "recall": 0.1113,
+            "f1": 0.1712,
+            "fpr": 0.023,
+            "fnr": 0.8887,
+            "roc_auc": 0.7831,
+            "brier_score": 0.0874,
+            "positive_rate": 0.1086
+          },
+          "oos_metrics": {
+            "precision": 0.2189,
+            "recall": 0.0454,
+            "f1": 0.0752,
+            "fpr": 0.0226,
+            "fnr": 0.9546,
+            "roc_auc": 0.7117,
+            "brier_score": 0.1058,
+            "positive_rate": 0.1225
+          },
+          "economic_oos": {
+            "n_trades": 65,
+            "win_rate_pct": 21.54,
+            "net_pnl": -1093.25,
+            "net_return_pct": -10.93,
+            "net_expectancy": -16.82,
+            "profit_factor": 0.369,
+            "max_drawdown_pct": 13.14,
+            "sharpe": -3.36,
+            "sortino": -5.38,
+            "leave_best_symbol_out_net_pnl": -1236.7,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 19,
+                "net_pnl": -424.22,
+                "win_rate_pct": 26.3
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": -138.53,
+                "win_rate_pct": 16.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 28,
+                "net_pnl": -460.46,
+                "win_rate_pct": 25.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 12,
+                "net_pnl": -70.04,
+                "win_rate_pct": 8.3
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 50,
+            "win_rate_pct": 18.0,
+            "net_pnl": -1388.13,
+            "net_return_pct": -13.88,
+            "net_expectancy": -27.76,
+            "profit_factor": 0.189,
+            "max_drawdown_pct": 14.99,
+            "sharpe": -4.85,
+            "sortino": -6.52,
+            "leave_best_symbol_out_net_pnl": -1428.94,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 12,
+                "net_pnl": -469.65,
+                "win_rate_pct": 8.3
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -255.93,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 25,
+                "net_pnl": -615.51,
+                "win_rate_pct": 28.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 8,
+                "net_pnl": -47.04,
+                "win_rate_pct": 12.5
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.3227,
+            "recall": 0.3552,
+            "f1": 0.3382,
+            "fpr": 0.0909,
+            "fnr": 0.6448,
+            "roc_auc": 0.7873,
+            "brier_score": 0.1106,
+            "positive_rate": 0.1086
+          },
+          "oos_metrics": {
+            "precision": 0.2305,
+            "recall": 0.282,
+            "f1": 0.2537,
+            "fpr": 0.1314,
+            "fnr": 0.718,
+            "roc_auc": 0.7151,
+            "brier_score": 0.1347,
+            "positive_rate": 0.1225
+          },
+          "economic_oos": {
+            "n_trades": 76,
+            "win_rate_pct": 34.21,
+            "net_pnl": -1121.81,
+            "net_return_pct": -11.22,
+            "net_expectancy": -14.76,
+            "profit_factor": 0.439,
+            "max_drawdown_pct": 12.1,
+            "sharpe": -3.08,
+            "sortino": -5.62,
+            "leave_best_symbol_out_net_pnl": -1289.45,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 41,
+                "net_pnl": -660.28,
+                "win_rate_pct": 34.1
+              },
+              "TRENDING_BEARISH": {
+                "trades": 11,
+                "net_pnl": -155.61,
+                "win_rate_pct": 36.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 14,
+                "net_pnl": -279.82,
+                "win_rate_pct": 35.7
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 10,
+                "net_pnl": -26.1,
+                "win_rate_pct": 30.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 54,
+            "win_rate_pct": 24.07,
+            "net_pnl": -1647.75,
+            "net_return_pct": -16.48,
+            "net_expectancy": -30.51,
+            "profit_factor": 0.196,
+            "max_drawdown_pct": 16.75,
+            "sharpe": -5.23,
+            "sortino": -7.87,
+            "leave_best_symbol_out_net_pnl": -1756.76,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 28,
+                "net_pnl": -893.93,
+                "win_rate_pct": 21.4
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": -156.44,
+                "win_rate_pct": 16.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 11,
+                "net_pnl": -488.75,
+                "win_rate_pct": 27.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 9,
+                "net_pnl": -108.63,
+                "win_rate_pct": 33.3
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "momentum_continuation_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-13.79)",
+        "LOW_PROFIT_FACTOR (0.534 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-7.72%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-29.06)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-956.59)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.2867,
+        "recall": 0.0642,
+        "f1": 0.1049,
+        "fpr": 0.008,
+        "fnr": 0.9358,
+        "roc_auc": 0.9375,
+        "brier_score": 0.0364,
+        "positive_rate": 0.048
+      },
+      "selected_oos_economics": {
+        "n_trades": 56,
+        "win_rate_pct": 33.93,
+        "net_pnl": -772.41,
+        "net_return_pct": -7.72,
+        "net_expectancy": -13.79,
+        "profit_factor": 0.534,
+        "max_drawdown_pct": 10.72,
+        "sharpe": -2.08,
+        "sortino": -3.71,
+        "leave_best_symbol_out_net_pnl": -956.59,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 8,
+            "net_pnl": 29.77,
+            "win_rate_pct": 62.5
+          },
+          "TRENDING_BULLISH": {
+            "trades": 48,
+            "net_pnl": -802.18,
+            "win_rate_pct": 29.2
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 49,
+        "win_rate_pct": 28.57,
+        "net_pnl": -1423.72,
+        "net_return_pct": -14.24,
+        "net_expectancy": -29.06,
+        "profit_factor": 0.239,
+        "max_drawdown_pct": 14.59,
+        "sharpe": -4.32,
+        "sortino": -6.46,
+        "leave_best_symbol_out_net_pnl": -1464.5,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 5,
+            "net_pnl": -162.31,
+            "win_rate_pct": 20.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 44,
+            "net_pnl": -1261.41,
+            "win_rate_pct": 29.5
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.65,
+          "val_metrics": {
+            "precision": 0.1953,
+            "recall": 0.6769,
+            "f1": 0.3032,
+            "fpr": 0.0993,
+            "fnr": 0.3231,
+            "roc_auc": 0.9169,
+            "brier_score": 0.117,
+            "positive_rate": 0.0344
+          },
+          "oos_metrics": {
+            "precision": 0.1966,
+            "recall": 0.7653,
+            "f1": 0.3129,
+            "fpr": 0.1576,
+            "fnr": 0.2347,
+            "roc_auc": 0.889,
+            "brier_score": 0.1692,
+            "positive_rate": 0.048
+          },
+          "economic_oos": {
+            "n_trades": 77,
+            "win_rate_pct": 42.86,
+            "net_pnl": -800.1,
+            "net_return_pct": -8.0,
+            "net_expectancy": -10.39,
+            "profit_factor": 0.596,
+            "max_drawdown_pct": 10.36,
+            "sharpe": -1.95,
+            "sortino": -3.43,
+            "leave_best_symbol_out_net_pnl": -1047.94,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 36,
+                "net_pnl": -1105.26,
+                "win_rate_pct": 22.2
+              },
+              "TRENDING_BULLISH": {
+                "trades": 31,
+                "net_pnl": 85.08,
+                "win_rate_pct": 64.5
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 8,
+                "net_pnl": 180.44,
+                "win_rate_pct": 50.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 2,
+                "net_pnl": 39.64,
+                "win_rate_pct": 50.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 60,
+            "win_rate_pct": 30.0,
+            "net_pnl": -1596.95,
+            "net_return_pct": -15.97,
+            "net_expectancy": -26.62,
+            "profit_factor": 0.239,
+            "max_drawdown_pct": 16.25,
+            "sharpe": -4.64,
+            "sortino": -6.67,
+            "leave_best_symbol_out_net_pnl": -1726.66,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 26,
+                "net_pnl": -1262.19,
+                "win_rate_pct": 7.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 25,
+                "net_pnl": -465.7,
+                "win_rate_pct": 44.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 8,
+                "net_pnl": 95.03,
+                "win_rate_pct": 50.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 1,
+                "net_pnl": 35.91,
+                "win_rate_pct": 100.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.0556,
+            "recall": 0.0022,
+            "f1": 0.0042,
+            "fpr": 0.0013,
+            "fnr": 0.9978,
+            "roc_auc": 0.9223,
+            "brier_score": 0.0293,
+            "positive_rate": 0.0344
+          },
+          "oos_metrics": {
+            "precision": 0.2867,
+            "recall": 0.0642,
+            "f1": 0.1049,
+            "fpr": 0.008,
+            "fnr": 0.9358,
+            "roc_auc": 0.9375,
+            "brier_score": 0.0364,
+            "positive_rate": 0.048
+          },
+          "economic_oos": {
+            "n_trades": 56,
+            "win_rate_pct": 33.93,
+            "net_pnl": -772.41,
+            "net_return_pct": -7.72,
+            "net_expectancy": -13.79,
+            "profit_factor": 0.534,
+            "max_drawdown_pct": 10.72,
+            "sharpe": -2.08,
+            "sortino": -3.71,
+            "leave_best_symbol_out_net_pnl": -956.59,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 8,
+                "net_pnl": 29.77,
+                "win_rate_pct": 62.5
+              },
+              "TRENDING_BULLISH": {
+                "trades": 48,
+                "net_pnl": -802.18,
+                "win_rate_pct": 29.2
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 49,
+            "win_rate_pct": 28.57,
+            "net_pnl": -1423.72,
+            "net_return_pct": -14.24,
+            "net_expectancy": -29.06,
+            "profit_factor": 0.239,
+            "max_drawdown_pct": 14.59,
+            "sharpe": -4.32,
+            "sortino": -6.46,
+            "leave_best_symbol_out_net_pnl": -1464.5,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 5,
+                "net_pnl": -162.31,
+                "win_rate_pct": 20.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 44,
+                "net_pnl": -1261.41,
+                "win_rate_pct": 29.5
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.1824,
+            "recall": 0.3799,
+            "f1": 0.2465,
+            "fpr": 0.0607,
+            "fnr": 0.6201,
+            "roc_auc": 0.9218,
+            "brier_score": 0.0435,
+            "positive_rate": 0.0344
+          },
+          "oos_metrics": {
+            "precision": 0.3076,
+            "recall": 0.662,
+            "f1": 0.4201,
+            "fpr": 0.0751,
+            "fnr": 0.338,
+            "roc_auc": 0.9357,
+            "brier_score": 0.0505,
+            "positive_rate": 0.048
+          },
+          "economic_oos": {
+            "n_trades": 71,
+            "win_rate_pct": 42.25,
+            "net_pnl": -884.72,
+            "net_return_pct": -8.85,
+            "net_expectancy": -12.46,
+            "profit_factor": 0.564,
+            "max_drawdown_pct": 12.27,
+            "sharpe": -2.15,
+            "sortino": -4.38,
+            "leave_best_symbol_out_net_pnl": -1206.69,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 34,
+                "net_pnl": -984.36,
+                "win_rate_pct": 23.5
+              },
+              "TRENDING_BULLISH": {
+                "trades": 33,
+                "net_pnl": -55.55,
+                "win_rate_pct": 57.6
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 155.19,
+                "win_rate_pct": 75.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 53,
+            "win_rate_pct": 28.3,
+            "net_pnl": -1512.72,
+            "net_return_pct": -15.13,
+            "net_expectancy": -28.54,
+            "profit_factor": 0.227,
+            "max_drawdown_pct": 15.52,
+            "sharpe": -4.61,
+            "sortino": -6.85,
+            "leave_best_symbol_out_net_pnl": -1556.04,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 26,
+                "net_pnl": -1078.68,
+                "win_rate_pct": 15.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 23,
+                "net_pnl": -531.28,
+                "win_rate_pct": 34.8
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 97.24,
+                "win_rate_pct": 75.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "volume_anomaly_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-5.0)",
+        "LOW_PROFIT_FACTOR (0.829 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-3.15%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-22.62)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-657.31)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.3652,
+        "recall": 0.3498,
+        "f1": 0.3573,
+        "fpr": 0.026,
+        "fnr": 0.6502,
+        "roc_auc": 0.9447,
+        "brier_score": 0.0328,
+        "positive_rate": 0.041
+      },
+      "selected_oos_economics": {
+        "n_trades": 63,
+        "win_rate_pct": 46.03,
+        "net_pnl": -314.84,
+        "net_return_pct": -3.15,
+        "net_expectancy": -5.0,
+        "profit_factor": 0.829,
+        "max_drawdown_pct": 7.2,
+        "sharpe": -0.68,
+        "sortino": -1.33,
+        "leave_best_symbol_out_net_pnl": -657.31,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 9,
+            "net_pnl": -362.54,
+            "win_rate_pct": 11.1
+          },
+          "TRENDING_BEARISH": {
+            "trades": 7,
+            "net_pnl": -333.03,
+            "win_rate_pct": 14.3
+          },
+          "TRENDING_BULLISH": {
+            "trades": 46,
+            "net_pnl": 454.71,
+            "win_rate_pct": 58.7
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 1,
+            "net_pnl": -73.98,
+            "win_rate_pct": 0.0
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 51,
+        "win_rate_pct": 43.14,
+        "net_pnl": -1153.46,
+        "net_return_pct": -11.53,
+        "net_expectancy": -22.62,
+        "profit_factor": 0.395,
+        "max_drawdown_pct": 11.59,
+        "sharpe": -2.91,
+        "sortino": -4.98,
+        "leave_best_symbol_out_net_pnl": -1347.58,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 7,
+            "net_pnl": -333.04,
+            "win_rate_pct": 14.3
+          },
+          "TRENDING_BEARISH": {
+            "trades": 6,
+            "net_pnl": -341.4,
+            "win_rate_pct": 16.7
+          },
+          "TRENDING_BULLISH": {
+            "trades": 37,
+            "net_pnl": -386.84,
+            "win_rate_pct": 54.1
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 1,
+            "net_pnl": -92.18,
+            "win_rate_pct": 0.0
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 0.1738,
+            "recall": 0.9538,
+            "f1": 0.294,
+            "fpr": 0.1444,
+            "fnr": 0.0462,
+            "roc_auc": 0.9272,
+            "brier_score": 0.121,
+            "positive_rate": 0.0309
+          },
+          "oos_metrics": {
+            "precision": 0.2056,
+            "recall": 0.9267,
+            "f1": 0.3365,
+            "fpr": 0.1531,
+            "fnr": 0.0733,
+            "roc_auc": 0.9225,
+            "brier_score": 0.1287,
+            "positive_rate": 0.041
+          },
+          "economic_oos": {
+            "n_trades": 67,
+            "win_rate_pct": 34.33,
+            "net_pnl": -1087.81,
+            "net_return_pct": -10.88,
+            "net_expectancy": -16.24,
+            "profit_factor": 0.446,
+            "max_drawdown_pct": 12.67,
+            "sharpe": -2.9,
+            "sortino": -5.31,
+            "leave_best_symbol_out_net_pnl": -1182.81,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 37,
+                "net_pnl": -952.2,
+                "win_rate_pct": 27.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 20,
+                "net_pnl": -71.76,
+                "win_rate_pct": 55.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": -149.1,
+                "win_rate_pct": 0.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 85.25,
+                "win_rate_pct": 50.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 49,
+            "win_rate_pct": 26.53,
+            "net_pnl": -1666.02,
+            "net_return_pct": -16.66,
+            "net_expectancy": -34.0,
+            "profit_factor": 0.18,
+            "max_drawdown_pct": 17.16,
+            "sharpe": -5.15,
+            "sortino": -7.62,
+            "leave_best_symbol_out_net_pnl": -1705.92,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 28,
+                "net_pnl": -1154.0,
+                "win_rate_pct": 21.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 13,
+                "net_pnl": -381.54,
+                "win_rate_pct": 38.5
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -176.25,
+                "win_rate_pct": 0.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 45.77,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.2837,
+            "recall": 0.2409,
+            "f1": 0.2605,
+            "fpr": 0.0194,
+            "fnr": 0.7591,
+            "roc_auc": 0.9489,
+            "brier_score": 0.0265,
+            "positive_rate": 0.0309
+          },
+          "oos_metrics": {
+            "precision": 0.3652,
+            "recall": 0.3498,
+            "f1": 0.3573,
+            "fpr": 0.026,
+            "fnr": 0.6502,
+            "roc_auc": 0.9447,
+            "brier_score": 0.0328,
+            "positive_rate": 0.041
+          },
+          "economic_oos": {
+            "n_trades": 63,
+            "win_rate_pct": 46.03,
+            "net_pnl": -314.84,
+            "net_return_pct": -3.15,
+            "net_expectancy": -5.0,
+            "profit_factor": 0.829,
+            "max_drawdown_pct": 7.2,
+            "sharpe": -0.68,
+            "sortino": -1.33,
+            "leave_best_symbol_out_net_pnl": -657.31,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 9,
+                "net_pnl": -362.54,
+                "win_rate_pct": 11.1
+              },
+              "TRENDING_BEARISH": {
+                "trades": 7,
+                "net_pnl": -333.03,
+                "win_rate_pct": 14.3
+              },
+              "TRENDING_BULLISH": {
+                "trades": 46,
+                "net_pnl": 454.71,
+                "win_rate_pct": 58.7
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 1,
+                "net_pnl": -73.98,
+                "win_rate_pct": 0.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 51,
+            "win_rate_pct": 43.14,
+            "net_pnl": -1153.46,
+            "net_return_pct": -11.53,
+            "net_expectancy": -22.62,
+            "profit_factor": 0.395,
+            "max_drawdown_pct": 11.59,
+            "sharpe": -2.91,
+            "sortino": -4.98,
+            "leave_best_symbol_out_net_pnl": -1347.58,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 7,
+                "net_pnl": -333.04,
+                "win_rate_pct": 14.3
+              },
+              "TRENDING_BEARISH": {
+                "trades": 6,
+                "net_pnl": -341.4,
+                "win_rate_pct": 16.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 37,
+                "net_pnl": -386.84,
+                "win_rate_pct": 54.1
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 1,
+                "net_pnl": -92.18,
+                "win_rate_pct": 0.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.2591,
+            "recall": 0.7275,
+            "f1": 0.3821,
+            "fpr": 0.0662,
+            "fnr": 0.2725,
+            "roc_auc": 0.9498,
+            "brier_score": 0.0427,
+            "positive_rate": 0.0309
+          },
+          "oos_metrics": {
+            "precision": 0.2778,
+            "recall": 0.7271,
+            "f1": 0.402,
+            "fpr": 0.0808,
+            "fnr": 0.2729,
+            "roc_auc": 0.9443,
+            "brier_score": 0.0477,
+            "positive_rate": 0.041
+          },
+          "economic_oos": {
+            "n_trades": 68,
+            "win_rate_pct": 33.82,
+            "net_pnl": -1109.84,
+            "net_return_pct": -11.1,
+            "net_expectancy": -16.32,
+            "profit_factor": 0.434,
+            "max_drawdown_pct": 12.11,
+            "sharpe": -2.99,
+            "sortino": -5.35,
+            "leave_best_symbol_out_net_pnl": -1167.99,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 41,
+                "net_pnl": -1014.78,
+                "win_rate_pct": 24.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 17,
+                "net_pnl": -18.65,
+                "win_rate_pct": 58.8
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -81.51,
+                "win_rate_pct": 40.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 5,
+                "net_pnl": 5.1,
+                "win_rate_pct": 20.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 52,
+            "win_rate_pct": 28.85,
+            "net_pnl": -1556.31,
+            "net_return_pct": -15.56,
+            "net_expectancy": -29.93,
+            "profit_factor": 0.217,
+            "max_drawdown_pct": 15.71,
+            "sharpe": -4.7,
+            "sortino": -7.05,
+            "leave_best_symbol_out_net_pnl": -1596.21,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 30,
+                "net_pnl": -1181.76,
+                "win_rate_pct": 20.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 13,
+                "net_pnl": -263.0,
+                "win_rate_pct": 53.8
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -96.3,
+                "win_rate_pct": 25.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 5,
+                "net_pnl": -15.25,
+                "win_rate_pct": 20.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "volatility_expansion_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-26.3)",
+        "LOW_PROFIT_FACTOR (0.254 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-13.15%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-39.02)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-1373.41)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.7624,
+        "recall": 0.3507,
+        "f1": 0.4804,
+        "fpr": 0.0452,
+        "fnr": 0.6493,
+        "roc_auc": 0.6992,
+        "brier_score": 0.1675,
+        "positive_rate": 0.2927
+      },
+      "selected_oos_economics": {
+        "n_trades": 50,
+        "win_rate_pct": 22.0,
+        "net_pnl": -1314.86,
+        "net_return_pct": -13.15,
+        "net_expectancy": -26.3,
+        "profit_factor": 0.254,
+        "max_drawdown_pct": 14.16,
+        "sharpe": -4.5,
+        "sortino": -8.44,
+        "leave_best_symbol_out_net_pnl": -1373.41,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 36,
+            "net_pnl": -1068.04,
+            "win_rate_pct": 19.4
+          },
+          "TRENDING_BEARISH": {
+            "trades": 4,
+            "net_pnl": -80.41,
+            "win_rate_pct": 25.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 8,
+            "net_pnl": -207.53,
+            "win_rate_pct": 25.0
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 2,
+            "net_pnl": 41.12,
+            "win_rate_pct": 50.0
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 40,
+        "win_rate_pct": 20.0,
+        "net_pnl": -1560.75,
+        "net_return_pct": -15.61,
+        "net_expectancy": -39.02,
+        "profit_factor": 0.127,
+        "max_drawdown_pct": 16.08,
+        "sharpe": -6.03,
+        "sortino": -9.72,
+        "leave_best_symbol_out_net_pnl": -1600.65,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 28,
+            "net_pnl": -1212.48,
+            "win_rate_pct": 14.3
+          },
+          "TRENDING_BEARISH": {
+            "trades": 3,
+            "net_pnl": -116.27,
+            "win_rate_pct": 33.3
+          },
+          "TRENDING_BULLISH": {
+            "trades": 7,
+            "net_pnl": -255.03,
+            "win_rate_pct": 28.6
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 2,
+            "net_pnl": 23.03,
+            "win_rate_pct": 50.0
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 0.398,
+            "recall": 0.723,
+            "f1": 0.5134,
+            "fpr": 0.5119,
+            "fnr": 0.277,
+            "roc_auc": 0.6568,
+            "brier_score": 0.2413,
+            "positive_rate": 0.3188
+          },
+          "oos_metrics": {
+            "precision": 0.3614,
+            "recall": 0.5056,
+            "f1": 0.4215,
+            "fpr": 0.3697,
+            "fnr": 0.4944,
+            "roc_auc": 0.5945,
+            "brier_score": 0.2366,
+            "positive_rate": 0.2927
+          },
+          "economic_oos": {
+            "n_trades": 53,
+            "win_rate_pct": 24.53,
+            "net_pnl": -1350.59,
+            "net_return_pct": -13.51,
+            "net_expectancy": -25.48,
+            "profit_factor": 0.247,
+            "max_drawdown_pct": 15.6,
+            "sharpe": -4.68,
+            "sortino": -9.11,
+            "leave_best_symbol_out_net_pnl": -1457.02,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 38,
+                "net_pnl": -1202.31,
+                "win_rate_pct": 18.4
+              },
+              "TRENDING_BULLISH": {
+                "trades": 9,
+                "net_pnl": -125.03,
+                "win_rate_pct": 44.4
+              },
+              "TRENDING_BEARISH": {
+                "trades": 3,
+                "net_pnl": -116.74,
+                "win_rate_pct": 0.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 3,
+                "net_pnl": 93.49,
+                "win_rate_pct": 66.7
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 42,
+            "win_rate_pct": 21.43,
+            "net_pnl": -1568.03,
+            "net_return_pct": -15.68,
+            "net_expectancy": -37.33,
+            "profit_factor": 0.143,
+            "max_drawdown_pct": 17.08,
+            "sharpe": -5.85,
+            "sortino": -9.69,
+            "leave_best_symbol_out_net_pnl": -1639.54,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 31,
+                "net_pnl": -1372.21,
+                "win_rate_pct": 12.9
+              },
+              "TRENDING_BULLISH": {
+                "trades": 6,
+                "net_pnl": -127.84,
+                "win_rate_pct": 50.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 2,
+                "net_pnl": -126.21,
+                "win_rate_pct": 0.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 3,
+                "net_pnl": 58.23,
+                "win_rate_pct": 66.7
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.7678,
+            "recall": 0.4197,
+            "f1": 0.5427,
+            "fpr": 0.0594,
+            "fnr": 0.5803,
+            "roc_auc": 0.7481,
+            "brier_score": 0.1638,
+            "positive_rate": 0.3188
+          },
+          "oos_metrics": {
+            "precision": 0.7624,
+            "recall": 0.3507,
+            "f1": 0.4804,
+            "fpr": 0.0452,
+            "fnr": 0.6493,
+            "roc_auc": 0.6992,
+            "brier_score": 0.1675,
+            "positive_rate": 0.2927
+          },
+          "economic_oos": {
+            "n_trades": 50,
+            "win_rate_pct": 22.0,
+            "net_pnl": -1314.86,
+            "net_return_pct": -13.15,
+            "net_expectancy": -26.3,
+            "profit_factor": 0.254,
+            "max_drawdown_pct": 14.16,
+            "sharpe": -4.5,
+            "sortino": -8.44,
+            "leave_best_symbol_out_net_pnl": -1373.41,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 36,
+                "net_pnl": -1068.04,
+                "win_rate_pct": 19.4
+              },
+              "TRENDING_BEARISH": {
+                "trades": 4,
+                "net_pnl": -80.41,
+                "win_rate_pct": 25.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 8,
+                "net_pnl": -207.53,
+                "win_rate_pct": 25.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 2,
+                "net_pnl": 41.12,
+                "win_rate_pct": 50.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 40,
+            "win_rate_pct": 20.0,
+            "net_pnl": -1560.75,
+            "net_return_pct": -15.61,
+            "net_expectancy": -39.02,
+            "profit_factor": 0.127,
+            "max_drawdown_pct": 16.08,
+            "sharpe": -6.03,
+            "sortino": -9.72,
+            "leave_best_symbol_out_net_pnl": -1600.65,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 28,
+                "net_pnl": -1212.48,
+                "win_rate_pct": 14.3
+              },
+              "TRENDING_BEARISH": {
+                "trades": 3,
+                "net_pnl": -116.27,
+                "win_rate_pct": 33.3
+              },
+              "TRENDING_BULLISH": {
+                "trades": 7,
+                "net_pnl": -255.03,
+                "win_rate_pct": 28.6
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 2,
+                "net_pnl": 23.03,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.6826,
+            "recall": 0.4786,
+            "f1": 0.5626,
+            "fpr": 0.1042,
+            "fnr": 0.5214,
+            "roc_auc": 0.7471,
+            "brier_score": 0.1729,
+            "positive_rate": 0.3188
+          },
+          "oos_metrics": {
+            "precision": 0.6806,
+            "recall": 0.4002,
+            "f1": 0.504,
+            "fpr": 0.0777,
+            "fnr": 0.5998,
+            "roc_auc": 0.6992,
+            "brier_score": 0.1741,
+            "positive_rate": 0.2927
+          },
+          "economic_oos": {
+            "n_trades": 56,
+            "win_rate_pct": 23.21,
+            "net_pnl": -1441.72,
+            "net_return_pct": -14.42,
+            "net_expectancy": -25.75,
+            "profit_factor": 0.276,
+            "max_drawdown_pct": 15.38,
+            "sharpe": -4.45,
+            "sortino": -8.3,
+            "leave_best_symbol_out_net_pnl": -1529.39,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 37,
+                "net_pnl": -1145.56,
+                "win_rate_pct": 18.9
+              },
+              "TRENDING_BULLISH": {
+                "trades": 12,
+                "net_pnl": -337.86,
+                "win_rate_pct": 25.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 3,
+                "net_pnl": -40.17,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 81.87,
+                "win_rate_pct": 50.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 40,
+            "win_rate_pct": 17.5,
+            "net_pnl": -1721.63,
+            "net_return_pct": -17.22,
+            "net_expectancy": -43.04,
+            "profit_factor": 0.101,
+            "max_drawdown_pct": 17.22,
+            "sharpe": -6.64,
+            "sortino": -10.09,
+            "leave_best_symbol_out_net_pnl": -1761.53,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 28,
+                "net_pnl": -1271.53,
+                "win_rate_pct": 14.3
+              },
+              "TRENDING_BULLISH": {
+                "trades": 6,
+                "net_pnl": -439.12,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 2,
+                "net_pnl": -57.03,
+                "win_rate_pct": 50.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": 46.05,
+                "win_rate_pct": 50.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "reversal_prediction_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-26.0)",
+        "LOW_PROFIT_FACTOR (0.279 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-11.44%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-45.17)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-1177.7)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.3475,
+        "recall": 0.1076,
+        "f1": 0.1643,
+        "fpr": 0.006,
+        "fnr": 0.8924,
+        "roc_auc": 0.97,
+        "brier_score": 0.0204,
+        "positive_rate": 0.0286
+      },
+      "selected_oos_economics": {
+        "n_trades": 44,
+        "win_rate_pct": 25.0,
+        "net_pnl": -1144.13,
+        "net_return_pct": -11.44,
+        "net_expectancy": -26.0,
+        "profit_factor": 0.279,
+        "max_drawdown_pct": 11.44,
+        "sharpe": -3.72,
+        "sortino": -5.81,
+        "leave_best_symbol_out_net_pnl": -1177.7,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 12,
+            "net_pnl": -333.21,
+            "win_rate_pct": 33.3
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 12,
+            "net_pnl": -229.12,
+            "win_rate_pct": 25.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 20,
+            "net_pnl": -581.8,
+            "win_rate_pct": 20.0
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 35,
+        "win_rate_pct": 22.86,
+        "net_pnl": -1580.83,
+        "net_return_pct": -15.81,
+        "net_expectancy": -45.17,
+        "profit_factor": 0.098,
+        "max_drawdown_pct": 15.81,
+        "sharpe": -5.83,
+        "sortino": -8.52,
+        "leave_best_symbol_out_net_pnl": -1599.05,
+        "regime_breakdown": {
+          "SIDEWAYS": {
+            "trades": 9,
+            "net_pnl": -431.87,
+            "win_rate_pct": 33.3
+          },
+          "HIGH_VOLATILITY": {
+            "trades": 8,
+            "net_pnl": -378.7,
+            "win_rate_pct": 12.5
+          },
+          "TRENDING_BULLISH": {
+            "trades": 18,
+            "net_pnl": -770.26,
+            "win_rate_pct": 22.2
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.65,
+          "val_metrics": {
+            "precision": 0.2617,
+            "recall": 0.9562,
+            "f1": 0.411,
+            "fpr": 0.0518,
+            "fnr": 0.0438,
+            "roc_auc": 0.982,
+            "brier_score": 0.056,
+            "positive_rate": 0.0188
+          },
+          "oos_metrics": {
+            "precision": 0.1959,
+            "recall": 0.9606,
+            "f1": 0.3255,
+            "fpr": 0.1161,
+            "fnr": 0.0394,
+            "roc_auc": 0.9401,
+            "brier_score": 0.117,
+            "positive_rate": 0.0286
+          },
+          "economic_oos": {
+            "n_trades": 50,
+            "win_rate_pct": 30.0,
+            "net_pnl": -1291.98,
+            "net_return_pct": -12.92,
+            "net_expectancy": -25.84,
+            "profit_factor": 0.332,
+            "max_drawdown_pct": 12.92,
+            "sharpe": -3.6,
+            "sortino": -7.31,
+            "leave_best_symbol_out_net_pnl": -1405.9,
+            "regime_breakdown": {
+              "TRENDING_BULLISH": {
+                "trades": 28,
+                "net_pnl": -641.1,
+                "win_rate_pct": 35.7
+              },
+              "SIDEWAYS": {
+                "trades": 15,
+                "net_pnl": -312.83,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 6,
+                "net_pnl": -264.78,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 1,
+                "net_pnl": -73.27,
+                "win_rate_pct": 0.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 44,
+            "win_rate_pct": 22.73,
+            "net_pnl": -1790.31,
+            "net_return_pct": -17.9,
+            "net_expectancy": -40.69,
+            "profit_factor": 0.152,
+            "max_drawdown_pct": 17.9,
+            "sharpe": -5.51,
+            "sortino": -8.33,
+            "leave_best_symbol_out_net_pnl": -1848.28,
+            "regime_breakdown": {
+              "TRENDING_BULLISH": {
+                "trades": 23,
+                "net_pnl": -908.17,
+                "win_rate_pct": 30.4
+              },
+              "SIDEWAYS": {
+                "trades": 14,
+                "net_pnl": -517.07,
+                "win_rate_pct": 21.4
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 6,
+                "net_pnl": -305.02,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 1,
+                "net_pnl": -60.05,
+                "win_rate_pct": 0.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.45,
+          "val_metrics": {
+            "precision": 0.3548,
+            "recall": 0.0438,
+            "f1": 0.078,
+            "fpr": 0.0015,
+            "fnr": 0.9562,
+            "roc_auc": 0.9784,
+            "brier_score": 0.0139,
+            "positive_rate": 0.0188
+          },
+          "oos_metrics": {
+            "precision": 0.3475,
+            "recall": 0.1076,
+            "f1": 0.1643,
+            "fpr": 0.006,
+            "fnr": 0.8924,
+            "roc_auc": 0.97,
+            "brier_score": 0.0204,
+            "positive_rate": 0.0286
+          },
+          "economic_oos": {
+            "n_trades": 44,
+            "win_rate_pct": 25.0,
+            "net_pnl": -1144.13,
+            "net_return_pct": -11.44,
+            "net_expectancy": -26.0,
+            "profit_factor": 0.279,
+            "max_drawdown_pct": 11.44,
+            "sharpe": -3.72,
+            "sortino": -5.81,
+            "leave_best_symbol_out_net_pnl": -1177.7,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 12,
+                "net_pnl": -333.21,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 12,
+                "net_pnl": -229.12,
+                "win_rate_pct": 25.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 20,
+                "net_pnl": -581.8,
+                "win_rate_pct": 20.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 35,
+            "win_rate_pct": 22.86,
+            "net_pnl": -1580.83,
+            "net_return_pct": -15.81,
+            "net_expectancy": -45.17,
+            "profit_factor": 0.098,
+            "max_drawdown_pct": 15.81,
+            "sharpe": -5.83,
+            "sortino": -8.52,
+            "leave_best_symbol_out_net_pnl": -1599.05,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 9,
+                "net_pnl": -431.87,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 8,
+                "net_pnl": -378.7,
+                "win_rate_pct": 12.5
+              },
+              "TRENDING_BULLISH": {
+                "trades": 18,
+                "net_pnl": -770.26,
+                "win_rate_pct": 22.2
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 0.3426,
+            "recall": 0.6892,
+            "f1": 0.4577,
+            "fpr": 0.0254,
+            "fnr": 0.3108,
+            "roc_auc": 0.9806,
+            "brier_score": 0.0173,
+            "positive_rate": 0.0188
+          },
+          "oos_metrics": {
+            "precision": 0.3388,
+            "recall": 0.7612,
+            "f1": 0.4689,
+            "fpr": 0.0438,
+            "fnr": 0.2388,
+            "roc_auc": 0.9721,
+            "brier_score": 0.0257,
+            "positive_rate": 0.0286
+          },
+          "economic_oos": {
+            "n_trades": 56,
+            "win_rate_pct": 28.57,
+            "net_pnl": -1233.77,
+            "net_return_pct": -12.34,
+            "net_expectancy": -22.03,
+            "profit_factor": 0.363,
+            "max_drawdown_pct": 12.34,
+            "sharpe": -3.43,
+            "sortino": -6.47,
+            "leave_best_symbol_out_net_pnl": -1347.69,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 26,
+                "net_pnl": -517.77,
+                "win_rate_pct": 23.1
+              },
+              "TRENDING_BULLISH": {
+                "trades": 26,
+                "net_pnl": -472.52,
+                "win_rate_pct": 38.5
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": -243.48,
+                "win_rate_pct": 0.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 43,
+            "win_rate_pct": 23.26,
+            "net_pnl": -1724.44,
+            "net_return_pct": -17.24,
+            "net_expectancy": -40.1,
+            "profit_factor": 0.162,
+            "max_drawdown_pct": 17.24,
+            "sharpe": -5.43,
+            "sortino": -8.71,
+            "leave_best_symbol_out_net_pnl": -1786.12,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 18,
+                "net_pnl": -696.34,
+                "win_rate_pct": 16.7
+              },
+              "TRENDING_BULLISH": {
+                "trades": 21,
+                "net_pnl": -743.34,
+                "win_rate_pct": 33.3
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 4,
+                "net_pnl": -284.76,
+                "win_rate_pct": 0.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "liquidity_risk_model",
+      "version": "v21.iter2",
+      "selected_iteration": 2,
+      "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+      "train_period": "2026-10-21 -> 2026-12-07",
+      "validation_period": "2026-12-07 -> 2026-12-16",
+      "oos_holdout_period": "2026-12-16 -> 2026-12-23",
+      "samples_train_val_oos": [
+        39972,
+        13318,
+        13318
+      ],
+      "embargo_bars": 6,
+      "zero_leakage_verified": true,
+      "configurations_evaluated": 6,
+      "improved_over_baseline": true,
+      "promotion_status": "REJECTED",
+      "failed_acceptance_gates": [
+        "NON_POSITIVE_NET_EXPECTANCY (\u20b9-11.72)",
+        "LOW_PROFIT_FACTOR (0.427 <= 1.3)",
+        "NEGATIVE_OOS_RETURN (-9.38%)",
+        "FAILED_COST_STRESS_15BPS (\u20b9-18.43)",
+        "SINGLE_STOCK_DEPENDENCY (leave-best-out \u20b9-937.53)"
+      ],
+      "selected_oos_classification": {
+        "precision": 0.9882,
+        "recall": 0.8758,
+        "f1": 0.9286,
+        "fpr": 0.0015,
+        "fnr": 0.1242,
+        "roc_auc": 0.9987,
+        "brier_score": 0.0097,
+        "positive_rate": 0.1222
+      },
+      "selected_oos_economics": {
+        "n_trades": 80,
+        "win_rate_pct": 25.0,
+        "net_pnl": -937.65,
+        "net_return_pct": -9.38,
+        "net_expectancy": -11.72,
+        "profit_factor": 0.427,
+        "max_drawdown_pct": 10.52,
+        "sharpe": -2.88,
+        "sortino": -4.16,
+        "leave_best_symbol_out_net_pnl": -937.53,
+        "regime_breakdown": {
+          "HIGH_VOLATILITY": {
+            "trades": 44,
+            "net_pnl": -403.95,
+            "win_rate_pct": 20.5
+          },
+          "TRENDING_BEARISH": {
+            "trades": 5,
+            "net_pnl": -45.74,
+            "win_rate_pct": 20.0
+          },
+          "SIDEWAYS": {
+            "trades": 4,
+            "net_pnl": -141.87,
+            "win_rate_pct": 0.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 27,
+            "net_pnl": -346.09,
+            "win_rate_pct": 37.0
+          }
+        }
+      },
+      "selected_oos_cost_stressed": {
+        "n_trades": 69,
+        "win_rate_pct": 17.39,
+        "net_pnl": -1271.73,
+        "net_return_pct": -12.72,
+        "net_expectancy": -18.43,
+        "profit_factor": 0.239,
+        "max_drawdown_pct": 12.89,
+        "sharpe": -4.26,
+        "sortino": -5.18,
+        "leave_best_symbol_out_net_pnl": -1253.08,
+        "regime_breakdown": {
+          "HIGH_VOLATILITY": {
+            "trades": 35,
+            "net_pnl": -452.45,
+            "win_rate_pct": 17.1
+          },
+          "TRENDING_BEARISH": {
+            "trades": 5,
+            "net_pnl": -61.48,
+            "win_rate_pct": 0.0
+          },
+          "SIDEWAYS": {
+            "trades": 4,
+            "net_pnl": -213.66,
+            "win_rate_pct": 0.0
+          },
+          "TRENDING_BULLISH": {
+            "trades": 25,
+            "net_pnl": -544.14,
+            "win_rate_pct": 24.0
+          }
+        }
+      },
+      "iterations": [
+        {
+          "iteration": 1,
+          "algorithm": "LogisticRegression (Baseline 10 features)",
+          "feature_count": 10,
+          "val_threshold": 0.65,
+          "val_metrics": {
+            "precision": 0.9497,
+            "recall": 0.9986,
+            "f1": 0.9735,
+            "fpr": 0.0062,
+            "fnr": 0.0014,
+            "roc_auc": 1.0,
+            "brier_score": 0.0069,
+            "positive_rate": 0.1051
+          },
+          "oos_metrics": {
+            "precision": 0.8824,
+            "recall": 0.3872,
+            "f1": 0.5382,
+            "fpr": 0.0072,
+            "fnr": 0.6128,
+            "roc_auc": 0.6579,
+            "brier_score": 0.0792,
+            "positive_rate": 0.1222
+          },
+          "economic_oos": {
+            "n_trades": 37,
+            "win_rate_pct": 5.41,
+            "net_pnl": -1169.73,
+            "net_return_pct": -11.7,
+            "net_expectancy": -31.61,
+            "profit_factor": 0.042,
+            "max_drawdown_pct": 11.7,
+            "sharpe": -9.92,
+            "sortino": -13.63,
+            "leave_best_symbol_out_net_pnl": -1151.59,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 34,
+                "net_pnl": -1043.63,
+                "win_rate_pct": 5.9
+              },
+              "TRENDING_BULLISH": {
+                "trades": 2,
+                "net_pnl": -83.5,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BEARISH": {
+                "trades": 1,
+                "net_pnl": -42.6,
+                "win_rate_pct": 0.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 27,
+            "win_rate_pct": 7.41,
+            "net_pnl": -1287.92,
+            "net_return_pct": -12.88,
+            "net_expectancy": -47.7,
+            "profit_factor": 0.012,
+            "max_drawdown_pct": 12.88,
+            "sharpe": -11.25,
+            "sortino": -15.38,
+            "leave_best_symbol_out_net_pnl": -1257.25,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 25,
+                "net_pnl": -1168.89,
+                "win_rate_pct": 8.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 2,
+                "net_pnl": -119.03,
+                "win_rate_pct": 0.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "algorithm": "HistGradientBoosting (18 Engineered Features, L2=2.5)",
+          "feature_count": 18,
+          "val_threshold": 0.55,
+          "val_metrics": {
+            "precision": 0.9986,
+            "recall": 0.9986,
+            "f1": 0.9986,
+            "fpr": 0.0002,
+            "fnr": 0.0014,
+            "roc_auc": 1.0,
+            "brier_score": 0.0002,
+            "positive_rate": 0.1051
+          },
+          "oos_metrics": {
+            "precision": 0.9882,
+            "recall": 0.8758,
+            "f1": 0.9286,
+            "fpr": 0.0015,
+            "fnr": 0.1242,
+            "roc_auc": 0.9987,
+            "brier_score": 0.0097,
+            "positive_rate": 0.1222
+          },
+          "economic_oos": {
+            "n_trades": 80,
+            "win_rate_pct": 25.0,
+            "net_pnl": -937.65,
+            "net_return_pct": -9.38,
+            "net_expectancy": -11.72,
+            "profit_factor": 0.427,
+            "max_drawdown_pct": 10.52,
+            "sharpe": -2.88,
+            "sortino": -4.16,
+            "leave_best_symbol_out_net_pnl": -937.53,
+            "regime_breakdown": {
+              "HIGH_VOLATILITY": {
+                "trades": 44,
+                "net_pnl": -403.95,
+                "win_rate_pct": 20.5
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -45.74,
+                "win_rate_pct": 20.0
+              },
+              "SIDEWAYS": {
+                "trades": 4,
+                "net_pnl": -141.87,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 27,
+                "net_pnl": -346.09,
+                "win_rate_pct": 37.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 69,
+            "win_rate_pct": 17.39,
+            "net_pnl": -1271.73,
+            "net_return_pct": -12.72,
+            "net_expectancy": -18.43,
+            "profit_factor": 0.239,
+            "max_drawdown_pct": 12.89,
+            "sharpe": -4.26,
+            "sortino": -5.18,
+            "leave_best_symbol_out_net_pnl": -1253.08,
+            "regime_breakdown": {
+              "HIGH_VOLATILITY": {
+                "trades": 35,
+                "net_pnl": -452.45,
+                "win_rate_pct": 17.1
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -61.48,
+                "win_rate_pct": 0.0
+              },
+              "SIDEWAYS": {
+                "trades": 4,
+                "net_pnl": -213.66,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 25,
+                "net_pnl": -544.14,
+                "win_rate_pct": 24.0
+              }
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "algorithm": "Ensemble (55% HGB + 45% Balanced RF, 18 Features)",
+          "feature_count": 18,
+          "val_threshold": 0.5,
+          "val_metrics": {
+            "precision": 1.0,
+            "recall": 0.9986,
+            "f1": 0.9993,
+            "fpr": 0.0,
+            "fnr": 0.0014,
+            "roc_auc": 1.0,
+            "brier_score": 0.0002,
+            "positive_rate": 0.1051
+          },
+          "oos_metrics": {
+            "precision": 0.9993,
+            "recall": 0.9342,
+            "f1": 0.9657,
+            "fpr": 0.0001,
+            "fnr": 0.0658,
+            "roc_auc": 1.0,
+            "brier_score": 0.0065,
+            "positive_rate": 0.1222
+          },
+          "economic_oos": {
+            "n_trades": 78,
+            "win_rate_pct": 26.92,
+            "net_pnl": -891.34,
+            "net_return_pct": -8.91,
+            "net_expectancy": -11.43,
+            "profit_factor": 0.439,
+            "max_drawdown_pct": 10.3,
+            "sharpe": -2.74,
+            "sortino": -3.93,
+            "leave_best_symbol_out_net_pnl": -917.67,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 7,
+                "net_pnl": -170.06,
+                "win_rate_pct": 28.6
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 39,
+                "net_pnl": -329.92,
+                "win_rate_pct": 20.5
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -45.77,
+                "win_rate_pct": 20.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 27,
+                "net_pnl": -345.59,
+                "win_rate_pct": 37.0
+              }
+            }
+          },
+          "economic_oos_cost_stressed": {
+            "n_trades": 69,
+            "win_rate_pct": 18.84,
+            "net_pnl": -1305.01,
+            "net_return_pct": -13.05,
+            "net_expectancy": -18.91,
+            "profit_factor": 0.238,
+            "max_drawdown_pct": 13.05,
+            "sharpe": -4.22,
+            "sortino": -5.06,
+            "leave_best_symbol_out_net_pnl": -1313.93,
+            "regime_breakdown": {
+              "SIDEWAYS": {
+                "trades": 5,
+                "net_pnl": -236.01,
+                "win_rate_pct": 20.0
+              },
+              "HIGH_VOLATILITY": {
+                "trades": 33,
+                "net_pnl": -369.64,
+                "win_rate_pct": 18.2
+              },
+              "TRENDING_BEARISH": {
+                "trades": 5,
+                "net_pnl": -61.4,
+                "win_rate_pct": 0.0
+              },
+              "TRENDING_BULLISH": {
+                "trades": 26,
+                "net_pnl": -637.96,
+                "win_rate_pct": 23.1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model_id": "market_depth_model",
+      "version": "v21.depth_audit",
+      "promotion_status": "RESEARCH",
+      "failed_acceptance_gates": [
+        "INSUFFICIENT_MULTI_SESSION_HISTORICAL_DEPTH (1615 live quote depth snapshots captured; requires multi-session aligned tick+depth history)"
+      ],
+      "known_limitations": "Captured 1615 genuine 5-level bid/ask depth snapshots from Groww /v1/live-data/quote, but multi-session historical order-book depth aligned with historical candles is not yet accumulated. Depth is never fabricated.",
+      "configurations_evaluated": 0,
+      "iterations": []
+    }
+  ],
+  "case_studies": [
+    {
+      "symbol": "BOSCHLTD",
+      "present_in_master": true,
+      "universe_stage": 5,
+      "latest_session_date": "2026-12-23",
+      "total_5m_bars": 225,
+      "latest_session_5m_bars": 9,
+      "session_open": 2815.0,
+      "session_high": 2935.0,
+      "session_close": 2905.0,
+      "continuation_analysis": {
+        "detected": false,
+        "direction": "BUY",
+        "status": "NO_CONTINUATION",
+        "momentum_legs": 3,
+        "leg_timestamps_ist": [
+          "09:25",
+          "09:40",
+          "09:55"
+        ],
+        "session_change_pct": 3.2,
+        "extension_from_anchor_pct": 1.34,
+        "extension_atr": 0.91,
+        "too_extended": false,
+        "later_entry_possible": false,
+        "rvol": 0.75,
+        "vwap": 2866.46,
+        "ema_9": 2872.22,
+        "ema_21": null,
+        "entry_price": 2905.0,
+        "stop_loss": 2845.0,
+        "target_price": 3025.0,
+        "rr_ratio": 2.0,
+        "reasons": [
+          "Repeated BUY momentum (3 impulse legs: 09:25, 09:40, 09:55 IST)",
+          "Holding above VWAP \u20b92866.46"
+        ]
+      }
+    },
+    {
+      "symbol": "TONBO",
+      "present_in_master": true,
+      "universe_stage": 5,
+      "latest_session_date": "2026-12-22",
+      "total_5m_bars": 289,
+      "latest_session_5m_bars": 74,
+      "session_open": 1746.7,
+      "session_high": 2044.6,
+      "session_close": 1885.0,
+      "continuation_analysis": {
+        "detected": true,
+        "direction": "BUY",
+        "status": "FRESH_CONTINUATION_ENTRY",
+        "momentum_legs": 11,
+        "leg_timestamps_ist": [
+          "09:55",
+          "10:15",
+          "11:10",
+          "11:25",
+          "12:00",
+          "12:25"
+        ],
+        "session_change_pct": 7.92,
+        "extension_from_anchor_pct": -1.92,
+        "extension_atr": 2.27,
+        "too_extended": false,
+        "later_entry_possible": true,
+        "rvol": 1.54,
+        "vwap": 1921.87,
+        "ema_9": 1906.22,
+        "ema_21": 1926.96,
+        "entry_price": 1885.0,
+        "stop_loss": 1877.6,
+        "target_price": 1899.8,
+        "rr_ratio": 2.0,
+        "reasons": [
+          "Repeated BUY momentum (11 impulse legs: 11:10, 11:25, 12:00, 12:25 IST)",
+          "Volume expansion (1.54x RVOL)"
+        ]
+      }
+    }
+  ],
+  "remaining_data_limitations": [
+    "Groww 5m historical candle depth spans ~2 months (2026-10-19 to 2026-12-23); multi-year (2-5 yr) NSE intraday history across bull/bear/crash regimes is not yet available from Groww's 3-month intraday cap.",
+    "Genuine 5-level order-book depth archive currently has 1615 rows (requires >= 500+ across multiple sessions to train market_depth_model).",
+    "NSE corporate actions, earnings announcement calendar, F&O open interest, and survivorship-bias-free historical index constituents are not yet ingested."
+  ]
+}

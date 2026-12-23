@@ -85,6 +85,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/ml-lab", label: "ML Model Laboratory", icon: <Brain className="h-4 w-4" /> },
       { href: "/backtesting", label: "Backtesting", icon: <FlaskConical className="h-4 w-4" /> },
       { href: "/replay", label: "Market Replay", icon: <History className="h-4 w-4" /> },
+      { href: "/testing-lab", label: "Testing & Replay Lab", icon: <FlaskConical className="h-4 w-4" /> },
       { href: "/orb", label: "ORB Strategy (15m)", icon: <CandleIcon className="h-4 w-4" /> },
       { href: "/regime", label: "Regime & Decisions", icon: <Activity className="h-4 w-4" /> },
       { href: "/daily-plan", label: "Daily Plan", icon: <CalendarClock className="h-4 w-4" /> },

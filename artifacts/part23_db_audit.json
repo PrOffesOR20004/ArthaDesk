@@ -1,0 +1,79 @@
+{
+  "total_candles": 315827,
+  "by_source_interval": [
+    {
+      "source": "groww_historical_candles",
+      "interval": "15m",
+      "rows": 26390,
+      "symbols": 28,
+      "earliest": "2026-09-24 14:30:00+05:30",
+      "latest": "2026-12-18 15:15:00+05:30"
+    },
+    {
+      "source": "groww_historical_candles",
+      "interval": "1d",
+      "rows": 369,
+      "symbols": 6,
+      "earliest": "2026-06-29 00:00:00+05:30",
+      "latest": "2026-12-18 00:00:00+05:30"
+    },
+    {
+      "source": "groww_historical_candles",
+      "interval": "1m",
+      "rows": 90732,
+      "symbols": 140,
+      "earliest": "2026-12-14 09:15:00+05:30",
+      "latest": "2026-12-23 14:35:00+05:30"
+    },
+    {
+      "source": "groww_historical_candles",
+      "interval": "5m",
+      "rows": 75888,
+      "symbols": 143,
+      "earliest": "2026-10-19 14:35:00+05:30",
+      "latest": "2026-12-23 14:35:00+05:30"
+    },
+    {
+      "source": "yahoo_finance_demo_candle",
+      "interval": "15m",
+      "rows": 19900,
+      "symbols": 16,
+      "earliest": "2026-09-22 09:15:00+05:30",
+      "latest": "2026-12-18 11:37:13+05:30"
+    },
+    {
+      "source": "yahoo_finance_demo_candle",
+      "interval": "1d",
+      "rows": 5854,
+      "symbols": 60,
+      "earliest": "2025-12-18 09:15:00+05:30",
+      "latest": "2026-12-22 15:41:41+05:30"
+    },
+    {
+      "source": "yahoo_finance_demo_candle",
+      "interval": "1m",
+      "rows": 20460,
+      "symbols": 12,
+      "earliest": "2026-12-10 09:15:00+05:30",
+      "latest": "2026-12-18 11:37:16+05:30"
+    },
+    {
+      "source": "yahoo_finance_demo_candle",
+      "interval": "5m",
+      "rows": 76234,
+      "symbols": 60,
+      "earliest": "2026-09-22 09:15:00+05:30",
+      "latest": "2026-12-22 15:25:00+05:30"
+    }
+  ],
+  "by_exchange": {
+    "BSE": 1418,
+    "NSE": 314409
+  },
+  "duplicate_candle_groups": 0,
+  "instruments_total": 12855,
+  "instruments_active": 12855,
+  "instruments_inactive_historical": 0,
+  "total_groww_quote_observations": 11963,
+  "genuine_5level_depth_observations": 4935
+}

@@ -1,0 +1,1481 @@
+{
+  "generated_at_utc": "2026-12-23T09:34:10.665058+00:00",
+  "elapsed_seconds": 448.52,
+  "live_order_execution_enabled": false,
+  "dataset_summary": {
+    "provider": "yahoo_finance_15yr_daily",
+    "interval": "1d",
+    "total_panel_rows": 262399,
+    "unique_symbols": 78,
+    "unique_trading_dates": 3481,
+    "feature_count": 32,
+    "feature_names": [
+      "ret_1d",
+      "ret_3d",
+      "ret_5d",
+      "ret_10d",
+      "ret_20d",
+      "ema9_dist",
+      "ema21_dist",
+      "ema50_dist",
+      "ema200_dist",
+      "ema9_21_spread",
+      "ema21_50_spread",
+      "higher_high_5d",
+      "higher_low_5d",
+      "atr14_pct",
+      "bb_width_20",
+      "bb_pos_20",
+      "range_expansion_5d",
+      "gap_pct",
+      "rsi14",
+      "macd_hist_pct",
+      "adx14",
+      "rvol_20",
+      "vol_accel_5_20",
+      "log_turnover_20d",
+      "dist_from_20d_high",
+      "dist_from_20d_low",
+      "pullback_from_5d_high",
+      "nifty_ret_5d",
+      "nifty_ema20_dist",
+      "vix_level",
+      "vix_change_5d",
+      "rel_strength_vs_nifty_20d"
+    ],
+    "split_70_15_15": {
+      "train": "2012-10-12 -> 2022-09-13",
+      "validation": "2022-09-28 -> 2024-10-25",
+      "locked_final_test": "2024-11-11 -> 2026-12-16",
+      "purge_days": 5,
+      "embargo_days": 5,
+      "train_rows": 180505,
+      "validation_rows": 39935,
+      "locked_final_test_rows": 40399
+    }
+  },
+  "causality_leakage_test": {
+    "passed": true,
+    "tested_columns": 27,
+    "cutoff_index": 3690,
+    "max_abs_diff": 0.0,
+    "leaking_columns": []
+  },
+  "total_models_evaluated": 8,
+  "total_configurations_evaluated": 93,
+  "governance_summary": {
+    "PAPER_APPROVED": 0,
+    "VALIDATED_PASS": 2,
+    "VALIDATED_FAIL": 1,
+    "REJECTED": 4,
+    "BLOCKED_BY_DATA_ACCESS": 1
+  },
+  "models": {
+    "market_regime_model": {
+      "model_id": "market_regime_model",
+      "description": "3-class forward 5-day NIFTY/NSE market regime classifier (TRENDING_DOWN / RANGE / TRENDING_UP)",
+      "is_trading_model": false,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 180505,
+        "validation": 39935,
+        "locked_final_test": 40399
+      },
+      "selected_family": "lgbm_reg",
+      "selected_threshold": null,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "val_macro_f1": 0.3384,
+          "val_balanced_accuracy": 0.3743
+        },
+        {
+          "family": "lgbm_reg",
+          "val_macro_f1": 0.3388,
+          "val_balanced_accuracy": 0.378
+        },
+        {
+          "family": "xgb_reg",
+          "val_macro_f1": 0.2703,
+          "val_balanced_accuracy": 0.3499
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-14",
+          "test_window": "2018-04-02 -> 2019-07-19",
+          "test_samples": 24040,
+          "macro_f1": 0.3804,
+          "balanced_accuracy": 0.3886
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-12",
+          "test_window": "2019-07-29 -> 2020-11-12",
+          "test_samples": 24790,
+          "macro_f1": 0.3928,
+          "balanced_accuracy": 0.397
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-05",
+          "test_window": "2020-11-23 -> 2022-03-08",
+          "test_samples": 24928,
+          "macro_f1": 0.3938,
+          "balanced_accuracy": 0.3973
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-02-28",
+          "test_window": "2022-03-16 -> 2023-06-30",
+          "test_samples": 24960,
+          "macro_f1": 0.3654,
+          "balanced_accuracy": 0.3733
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-22",
+          "test_window": "2023-07-10 -> 2024-10-25",
+          "test_samples": 24959,
+          "macro_f1": 0.3455,
+          "balanced_accuracy": 0.3796
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 40399,
+        "macro_f1": 0.3817,
+        "balanced_accuracy": 0.3902,
+        "roc_auc": 0.5773
+      },
+      "economic_backtest_10k_normal_5bps": null,
+      "economic_backtest_10k_stressed_15bps": null,
+      "economic_backtest_1lakh_sensitivity_5bps": null,
+      "governance_status": "VALIDATED_FAIL",
+      "governance_reasons": [
+        "Auxiliary OOS AUC=0.5773 / BalAcc=0.3902 below threshold"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/market_regime_model_lgbm_reg.joblib"
+    },
+    "breakout_prediction_model": {
+      "model_id": "breakout_prediction_model",
+      "description": "Predicts genuine 5-day breakout follow-through (>+2.5% execution return) near 20-day highs",
+      "is_trading_model": true,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 77792,
+        "validation": 22672,
+        "locked_final_test": 20066
+      },
+      "selected_family": "logreg_l2_c05",
+      "selected_threshold": 0.55,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.55,
+          "val_roc_auc": 0.57,
+          "val_balanced_accuracy": 0.5155,
+          "val_brier_score": 0.2175,
+          "val_objective": 0.4511
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.6,
+          "val_roc_auc": 0.5538,
+          "val_balanced_accuracy": 0.5015,
+          "val_brier_score": 0.2166,
+          "val_objective": 0.4503
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5607,
+          "val_balanced_accuracy": 0.5,
+          "val_brier_score": 0.175,
+          "val_objective": -5.0
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-07",
+          "test_window": "2018-03-22 -> 2019-07-12",
+          "test_samples": 10371,
+          "roc_auc": 0.5828,
+          "balanced_accuracy": 0.5392,
+          "brier_score": 0.2412
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-05",
+          "test_window": "2019-07-22 -> 2020-11-23",
+          "test_samples": 9240,
+          "roc_auc": 0.6201,
+          "balanced_accuracy": 0.5728,
+          "brier_score": 0.2568
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-13",
+          "test_window": "2020-12-02 -> 2022-03-14",
+          "test_samples": 10950,
+          "roc_auc": 0.5578,
+          "balanced_accuracy": 0.5276,
+          "brier_score": 0.2434
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-03-07",
+          "test_window": "2022-03-23 -> 2023-07-04",
+          "test_samples": 12995,
+          "roc_auc": 0.5622,
+          "balanced_accuracy": 0.5177,
+          "brier_score": 0.2252
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-26",
+          "test_window": "2023-07-12 -> 2024-10-25",
+          "test_samples": 14152,
+          "roc_auc": 0.5827,
+          "balanced_accuracy": 0.5166,
+          "brier_score": 0.2228
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 20066,
+        "positive_rate_pct": 18.82,
+        "roc_auc": 0.6049,
+        "brier_score": 0.2192,
+        "balanced_accuracy": 0.526,
+        "precision": 0.324,
+        "recall": 0.1009,
+        "f1": 0.1539
+      },
+      "economic_backtest_10k_normal_5bps": {
+        "total_trades": 475,
+        "unique_sessions": 288,
+        "unique_symbols": 44,
+        "win_rate_pct": 51.37,
+        "gross_expectancy_pct": 0.9481,
+        "net_expectancy_pct": 0.3896,
+        "total_net_pnl_inr": 9253.38,
+        "net_return_on_capital_pct": 92.53,
+        "profit_factor": 1.2587,
+        "max_drawdown_pct": 64.1,
+        "sharpe_ratio": 0.687,
+        "ci_95_lower_pct": -0.2613,
+        "ci_95_upper_pct": 0.9965,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 0.2923,
+        "cost_pct_per_trade": 0.5584,
+        "by_year": {
+          "2024": {
+            "trades": 56,
+            "win_rate_pct": 55.36,
+            "mean_net_ret_pct": 0.3412,
+            "net_pnl_inr": 955.41
+          },
+          "2025": {
+            "trades": 165,
+            "win_rate_pct": 43.03,
+            "mean_net_ret_pct": -0.2893,
+            "net_pnl_inr": -2386.64
+          },
+          "2026": {
+            "trades": 254,
+            "win_rate_pct": 55.91,
+            "mean_net_ret_pct": 0.8413,
+            "net_pnl_inr": 10684.61
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 204,
+            "win_rate_pct": 57.35,
+            "mean_net_ret_pct": 0.9181
+          },
+          "TRENDING_DOWN": {
+            "trades": 102,
+            "win_rate_pct": 52.94,
+            "mean_net_ret_pct": 0.3092
+          },
+          "TRENDING_UP": {
+            "trades": 169,
+            "win_rate_pct": 43.2,
+            "mean_net_ret_pct": -0.1998
+          }
+        }
+      },
+      "economic_backtest_10k_stressed_15bps": {
+        "total_trades": 475,
+        "unique_sessions": 288,
+        "unique_symbols": 44,
+        "win_rate_pct": 49.26,
+        "gross_expectancy_pct": 0.9481,
+        "net_expectancy_pct": 0.1896,
+        "total_net_pnl_inr": 4503.38,
+        "net_return_on_capital_pct": 45.03,
+        "profit_factor": 1.1181,
+        "max_drawdown_pct": 84.81,
+        "sharpe_ratio": 0.334,
+        "ci_95_lower_pct": -0.4613,
+        "ci_95_upper_pct": 0.7965,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 0.0923,
+        "cost_pct_per_trade": 0.7584,
+        "by_year": {
+          "2024": {
+            "trades": 56,
+            "win_rate_pct": 46.43,
+            "mean_net_ret_pct": 0.1412,
+            "net_pnl_inr": 395.41
+          },
+          "2025": {
+            "trades": 165,
+            "win_rate_pct": 42.42,
+            "mean_net_ret_pct": -0.4893,
+            "net_pnl_inr": -4036.64
+          },
+          "2026": {
+            "trades": 254,
+            "win_rate_pct": 54.33,
+            "mean_net_ret_pct": 0.6413,
+            "net_pnl_inr": 8144.61
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 204,
+            "win_rate_pct": 53.43,
+            "mean_net_ret_pct": 0.7181
+          },
+          "TRENDING_DOWN": {
+            "trades": 102,
+            "win_rate_pct": 51.96,
+            "mean_net_ret_pct": 0.1092
+          },
+          "TRENDING_UP": {
+            "trades": 169,
+            "win_rate_pct": 42.6,
+            "mean_net_ret_pct": -0.3998
+          }
+        }
+      },
+      "economic_backtest_1lakh_sensitivity_5bps": {
+        "total_trades": 475,
+        "unique_sessions": 288,
+        "unique_symbols": 44,
+        "win_rate_pct": 53.47,
+        "gross_expectancy_pct": 0.9481,
+        "net_expectancy_pct": 0.5312,
+        "total_net_pnl_inr": 126163.76,
+        "net_return_on_capital_pct": 126.16,
+        "profit_factor": 1.3692,
+        "max_drawdown_pct": 49.96,
+        "sharpe_ratio": 0.936,
+        "ci_95_lower_pct": -0.1197,
+        "ci_95_upper_pct": 1.1381,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 0.4339,
+        "cost_pct_per_trade": 0.4168,
+        "by_year": {
+          "2024": {
+            "trades": 56,
+            "win_rate_pct": 55.36,
+            "mean_net_ret_pct": 0.4828,
+            "net_pnl_inr": 13518.87
+          },
+          "2025": {
+            "trades": 165,
+            "win_rate_pct": 46.06,
+            "mean_net_ret_pct": -0.1477,
+            "net_pnl_inr": -12184.41
+          },
+          "2026": {
+            "trades": 254,
+            "win_rate_pct": 57.87,
+            "mean_net_ret_pct": 0.9829,
+            "net_pnl_inr": 124829.3
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 204,
+            "win_rate_pct": 60.78,
+            "mean_net_ret_pct": 1.0597
+          },
+          "TRENDING_DOWN": {
+            "trades": 102,
+            "win_rate_pct": 54.9,
+            "mean_net_ret_pct": 0.4508
+          },
+          "TRENDING_UP": {
+            "trades": 169,
+            "win_rate_pct": 43.79,
+            "mean_net_ret_pct": -0.0582
+          }
+        }
+      },
+      "governance_status": "REJECTED",
+      "governance_reasons": [
+        "Clustered 95% CI lower bound -0.2613% <= 0%",
+        "Profit factor 1.2587 < 1.30",
+        "Max drawdown 64.1% > 15.0%"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/breakout_prediction_model_logreg_l2_c05.joblib"
+    },
+    "momentum_continuation_model": {
+      "model_id": "momentum_continuation_model",
+      "description": "Predicts 5-day continuation after upward trend impulse + pullback/consolidation (BOSCHLTD-style generalisation)",
+      "is_trading_model": true,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 80176,
+        "validation": 20031,
+        "locked_final_test": 15157
+      },
+      "selected_family": "logreg_l2_c05",
+      "selected_threshold": 0.6,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.6,
+          "val_roc_auc": 0.5618,
+          "val_balanced_accuracy": 0.5048,
+          "val_brier_score": 0.2288,
+          "val_objective": 1.0713
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5543,
+          "val_balanced_accuracy": 0.5237,
+          "val_brier_score": 0.2266,
+          "val_objective": 0.2991
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5527,
+          "val_balanced_accuracy": 0.5,
+          "val_brier_score": 0.2116,
+          "val_objective": -5.0
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-05",
+          "test_window": "2018-03-20 -> 2019-07-10",
+          "test_samples": 9760,
+          "roc_auc": 0.5554,
+          "balanced_accuracy": 0.5083,
+          "brier_score": 0.2413
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-03",
+          "test_window": "2019-07-18 -> 2020-11-23",
+          "test_samples": 11208,
+          "roc_auc": 0.5918,
+          "balanced_accuracy": 0.5533,
+          "brier_score": 0.2582
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-13",
+          "test_window": "2020-12-02 -> 2022-03-14",
+          "test_samples": 12123,
+          "roc_auc": 0.5557,
+          "balanced_accuracy": 0.5265,
+          "brier_score": 0.2454
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-03-07",
+          "test_window": "2022-03-23 -> 2023-07-04",
+          "test_samples": 11590,
+          "roc_auc": 0.5288,
+          "balanced_accuracy": 0.4995,
+          "brier_score": 0.2342
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-26",
+          "test_window": "2023-07-12 -> 2024-10-25",
+          "test_samples": 12949,
+          "roc_auc": 0.5765,
+          "balanced_accuracy": 0.5136,
+          "brier_score": 0.2327
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 15157,
+        "positive_rate_pct": 24.42,
+        "roc_auc": 0.5892,
+        "brier_score": 0.2284,
+        "balanced_accuracy": 0.5087,
+        "precision": 0.6944,
+        "recall": 0.0203,
+        "f1": 0.0394
+      },
+      "economic_backtest_10k_normal_5bps": {
+        "total_trades": 77,
+        "unique_sessions": 67,
+        "unique_symbols": 9,
+        "win_rate_pct": 70.13,
+        "gross_expectancy_pct": 3.6618,
+        "net_expectancy_pct": 3.1034,
+        "total_net_pnl_inr": 11947.93,
+        "net_return_on_capital_pct": 119.48,
+        "profit_factor": 4.2448,
+        "max_drawdown_pct": 11.12,
+        "sharpe_ratio": 4.817,
+        "ci_95_lower_pct": 1.28,
+        "ci_95_upper_pct": 4.661,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 1.8892,
+        "cost_pct_per_trade": 0.5584,
+        "by_year": {
+          "2024": {
+            "trades": 22,
+            "win_rate_pct": 54.55,
+            "mean_net_ret_pct": 1.6071,
+            "net_pnl_inr": 1767.8
+          },
+          "2025": {
+            "trades": 27,
+            "win_rate_pct": 88.89,
+            "mean_net_ret_pct": 4.3477,
+            "net_pnl_inr": 5869.41
+          },
+          "2026": {
+            "trades": 28,
+            "win_rate_pct": 64.29,
+            "mean_net_ret_pct": 3.0791,
+            "net_pnl_inr": 4310.72
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 33,
+            "win_rate_pct": 81.82,
+            "mean_net_ret_pct": 3.8484
+          },
+          "TRENDING_DOWN": {
+            "trades": 8,
+            "win_rate_pct": 25.0,
+            "mean_net_ret_pct": -0.3604
+          },
+          "TRENDING_UP": {
+            "trades": 36,
+            "win_rate_pct": 69.44,
+            "mean_net_ret_pct": 3.1901
+          }
+        }
+      },
+      "economic_backtest_10k_stressed_15bps": {
+        "total_trades": 77,
+        "unique_sessions": 67,
+        "unique_symbols": 9,
+        "win_rate_pct": 70.13,
+        "gross_expectancy_pct": 3.6618,
+        "net_expectancy_pct": 2.9034,
+        "total_net_pnl_inr": 11177.93,
+        "net_return_on_capital_pct": 111.78,
+        "profit_factor": 3.8572,
+        "max_drawdown_pct": 11.8,
+        "sharpe_ratio": 4.506,
+        "ci_95_lower_pct": 1.08,
+        "ci_95_upper_pct": 4.461,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 1.6892,
+        "cost_pct_per_trade": 0.7584,
+        "by_year": {
+          "2024": {
+            "trades": 22,
+            "win_rate_pct": 54.55,
+            "mean_net_ret_pct": 1.4071,
+            "net_pnl_inr": 1547.8
+          },
+          "2025": {
+            "trades": 27,
+            "win_rate_pct": 88.89,
+            "mean_net_ret_pct": 4.1477,
+            "net_pnl_inr": 5599.41
+          },
+          "2026": {
+            "trades": 28,
+            "win_rate_pct": 64.29,
+            "mean_net_ret_pct": 2.8791,
+            "net_pnl_inr": 4030.72
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 33,
+            "win_rate_pct": 81.82,
+            "mean_net_ret_pct": 3.6484
+          },
+          "TRENDING_DOWN": {
+            "trades": 8,
+            "win_rate_pct": 25.0,
+            "mean_net_ret_pct": -0.5604
+          },
+          "TRENDING_UP": {
+            "trades": 36,
+            "win_rate_pct": 69.44,
+            "mean_net_ret_pct": 2.9901
+          }
+        }
+      },
+      "economic_backtest_1lakh_sensitivity_5bps": {
+        "total_trades": 77,
+        "unique_sessions": 67,
+        "unique_symbols": 9,
+        "win_rate_pct": 70.13,
+        "gross_expectancy_pct": 3.6618,
+        "net_expectancy_pct": 3.245,
+        "total_net_pnl_inr": 124930.89,
+        "net_return_on_capital_pct": 124.93,
+        "profit_factor": 4.5498,
+        "max_drawdown_pct": 10.65,
+        "sharpe_ratio": 5.037,
+        "ci_95_lower_pct": 1.4216,
+        "ci_95_upper_pct": 4.8026,
+        "best_symbol_excluded": "BBOX",
+        "leave_best_symbol_out_expectancy_pct": 2.0308,
+        "cost_pct_per_trade": 0.4168,
+        "by_year": {
+          "2024": {
+            "trades": 22,
+            "win_rate_pct": 54.55,
+            "mean_net_ret_pct": 1.7487,
+            "net_pnl_inr": 19235.58
+          },
+          "2025": {
+            "trades": 27,
+            "win_rate_pct": 88.89,
+            "mean_net_ret_pct": 4.4893,
+            "net_pnl_inr": 60605.75
+          },
+          "2026": {
+            "trades": 28,
+            "win_rate_pct": 64.29,
+            "mean_net_ret_pct": 3.2207,
+            "net_pnl_inr": 45089.56
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 33,
+            "win_rate_pct": 81.82,
+            "mean_net_ret_pct": 3.99
+          },
+          "TRENDING_DOWN": {
+            "trades": 8,
+            "win_rate_pct": 25.0,
+            "mean_net_ret_pct": -0.2188
+          },
+          "TRENDING_UP": {
+            "trades": 36,
+            "win_rate_pct": 69.44,
+            "mean_net_ret_pct": 3.3317
+          }
+        }
+      },
+      "governance_status": "REJECTED",
+      "governance_reasons": [
+        "OOS trade count 77 < 200 minimum",
+        "OOS symbols 9 < 20 minimum"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/momentum_continuation_model_logreg_l2_c05.joblib"
+    },
+    "volume_anomaly_model": {
+      "model_id": "volume_anomaly_model",
+      "description": "Separates genuine high-RVOL (>1.5x) volume breakouts from false volume spikes",
+      "is_trading_model": true,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 24453,
+        "validation": 5264,
+        "locked_final_test": 5186
+      },
+      "selected_family": "logreg_l2_c05",
+      "selected_threshold": 0.55,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.55,
+          "val_roc_auc": 0.5493,
+          "val_balanced_accuracy": 0.5192,
+          "val_brier_score": 0.2369,
+          "val_objective": 1.9124
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5563,
+          "val_balanced_accuracy": 0.5275,
+          "val_brier_score": 0.231,
+          "val_objective": 0.4581
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5671,
+          "val_balanced_accuracy": 0.5019,
+          "val_brier_score": 0.22,
+          "val_objective": -5.0
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-15",
+          "test_window": "2018-04-03 -> 2019-07-19",
+          "test_samples": 3211,
+          "roc_auc": 0.5742,
+          "balanced_accuracy": 0.5382,
+          "brier_score": 0.2433
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-12",
+          "test_window": "2019-07-29 -> 2020-11-10",
+          "test_samples": 3440,
+          "roc_auc": 0.5598,
+          "balanced_accuracy": 0.5461,
+          "brier_score": 0.2888
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-03",
+          "test_window": "2020-11-19 -> 2022-03-04",
+          "test_samples": 3195,
+          "roc_auc": 0.5331,
+          "balanced_accuracy": 0.5069,
+          "brier_score": 0.2464
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-02-24",
+          "test_window": "2022-03-14 -> 2023-06-28",
+          "test_samples": 3007,
+          "roc_auc": 0.5196,
+          "balanced_accuracy": 0.5049,
+          "brier_score": 0.2423
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-21",
+          "test_window": "2023-07-07 -> 2024-10-25",
+          "test_samples": 3360,
+          "roc_auc": 0.5533,
+          "balanced_accuracy": 0.5271,
+          "brier_score": 0.2379
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 5186,
+        "positive_rate_pct": 26.86,
+        "roc_auc": 0.5667,
+        "brier_score": 0.2354,
+        "balanced_accuracy": 0.5085,
+        "precision": 0.3706,
+        "recall": 0.0452,
+        "f1": 0.0806
+      },
+      "economic_backtest_10k_normal_5bps": {
+        "total_trades": 138,
+        "unique_sessions": 107,
+        "unique_symbols": 36,
+        "win_rate_pct": 42.03,
+        "gross_expectancy_pct": 0.5153,
+        "net_expectancy_pct": -0.0432,
+        "total_net_pnl_inr": -297.8,
+        "net_return_on_capital_pct": -2.98,
+        "profit_factor": 0.9762,
+        "max_drawdown_pct": 28.72,
+        "sharpe_ratio": -0.074,
+        "ci_95_lower_pct": -0.7763,
+        "ci_95_upper_pct": 0.838,
+        "best_symbol_excluded": "CHOLAFIN",
+        "leave_best_symbol_out_expectancy_pct": -0.1376,
+        "cost_pct_per_trade": 0.5584,
+        "by_year": {
+          "2024": {
+            "trades": 10,
+            "win_rate_pct": 60.0,
+            "mean_net_ret_pct": 2.3663,
+            "net_pnl_inr": 1183.17
+          },
+          "2025": {
+            "trades": 59,
+            "win_rate_pct": 42.37,
+            "mean_net_ret_pct": 0.0637,
+            "net_pnl_inr": 187.88
+          },
+          "2026": {
+            "trades": 69,
+            "win_rate_pct": 39.13,
+            "mean_net_ret_pct": -0.4837,
+            "net_pnl_inr": -1668.86
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 64,
+            "win_rate_pct": 34.38,
+            "mean_net_ret_pct": -0.9021
+          },
+          "TRENDING_DOWN": {
+            "trades": 37,
+            "win_rate_pct": 48.65,
+            "mean_net_ret_pct": 0.6741
+          },
+          "TRENDING_UP": {
+            "trades": 37,
+            "win_rate_pct": 48.65,
+            "mean_net_ret_pct": 0.7253
+          }
+        }
+      },
+      "economic_backtest_10k_stressed_15bps": {
+        "total_trades": 138,
+        "unique_sessions": 107,
+        "unique_symbols": 36,
+        "win_rate_pct": 41.3,
+        "gross_expectancy_pct": 0.5153,
+        "net_expectancy_pct": -0.2432,
+        "total_net_pnl_inr": -1677.8,
+        "net_return_on_capital_pct": -16.78,
+        "profit_factor": 0.874,
+        "max_drawdown_pct": 38.78,
+        "sharpe_ratio": -0.416,
+        "ci_95_lower_pct": -0.9763,
+        "ci_95_upper_pct": 0.638,
+        "best_symbol_excluded": "CHOLAFIN",
+        "leave_best_symbol_out_expectancy_pct": -0.3376,
+        "cost_pct_per_trade": 0.7584,
+        "by_year": {
+          "2024": {
+            "trades": 10,
+            "win_rate_pct": 60.0,
+            "mean_net_ret_pct": 2.1663,
+            "net_pnl_inr": 1083.17
+          },
+          "2025": {
+            "trades": 59,
+            "win_rate_pct": 42.37,
+            "mean_net_ret_pct": -0.1363,
+            "net_pnl_inr": -402.12
+          },
+          "2026": {
+            "trades": 69,
+            "win_rate_pct": 37.68,
+            "mean_net_ret_pct": -0.6837,
+            "net_pnl_inr": -2358.86
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 64,
+            "win_rate_pct": 34.38,
+            "mean_net_ret_pct": -1.1021
+          },
+          "TRENDING_DOWN": {
+            "trades": 37,
+            "win_rate_pct": 48.65,
+            "mean_net_ret_pct": 0.4741
+          },
+          "TRENDING_UP": {
+            "trades": 37,
+            "win_rate_pct": 45.95,
+            "mean_net_ret_pct": 0.5253
+          }
+        }
+      },
+      "economic_backtest_1lakh_sensitivity_5bps": {
+        "total_trades": 138,
+        "unique_sessions": 107,
+        "unique_symbols": 36,
+        "win_rate_pct": 42.03,
+        "gross_expectancy_pct": 0.5153,
+        "net_expectancy_pct": 0.0984,
+        "total_net_pnl_inr": 6792.36,
+        "net_return_on_capital_pct": 6.79,
+        "profit_factor": 1.0568,
+        "max_drawdown_pct": 26.09,
+        "sharpe_ratio": 0.168,
+        "ci_95_lower_pct": -0.6347,
+        "ci_95_upper_pct": 0.9796,
+        "best_symbol_excluded": "CHOLAFIN",
+        "leave_best_symbol_out_expectancy_pct": 0.004,
+        "cost_pct_per_trade": 0.4168,
+        "by_year": {
+          "2024": {
+            "trades": 10,
+            "win_rate_pct": 60.0,
+            "mean_net_ret_pct": 2.5079,
+            "net_pnl_inr": 12539.68
+          },
+          "2025": {
+            "trades": 59,
+            "win_rate_pct": 42.37,
+            "mean_net_ret_pct": 0.2053,
+            "net_pnl_inr": 6056.05
+          },
+          "2026": {
+            "trades": 69,
+            "win_rate_pct": 39.13,
+            "mean_net_ret_pct": -0.3421,
+            "net_pnl_inr": -11803.37
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 64,
+            "win_rate_pct": 34.38,
+            "mean_net_ret_pct": -0.7605
+          },
+          "TRENDING_DOWN": {
+            "trades": 37,
+            "win_rate_pct": 48.65,
+            "mean_net_ret_pct": 0.8157
+          },
+          "TRENDING_UP": {
+            "trades": 37,
+            "win_rate_pct": 48.65,
+            "mean_net_ret_pct": 0.8669
+          }
+        }
+      },
+      "governance_status": "REJECTED",
+      "governance_reasons": [
+        "OOS trade count 138 < 200 minimum",
+        "Net expectancy -0.0432% <= 0%",
+        "Clustered 95% CI lower bound -0.7763% <= 0%",
+        "Profit factor 0.9762 < 1.30",
+        "Max drawdown 28.72% > 15.0%",
+        "Cost-stressed (15 bps) expectancy -0.2432% <= 0%",
+        "Leave-best-symbol-out expectancy -0.1376% <= 0%"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/volume_anomaly_model_logreg_l2_c05.joblib"
+    },
+    "volatility_expansion_model": {
+      "model_id": "volatility_expansion_model",
+      "description": "Predicts >20% ATR volatility expansion over next 5 trading sessions (for stop/target sizing)",
+      "is_trading_model": false,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 180505,
+        "validation": 39935,
+        "locked_final_test": 40399
+      },
+      "selected_family": "logreg_l2_c05",
+      "selected_threshold": 0.5,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5769,
+          "val_balanced_accuracy": 0.5495,
+          "val_brier_score": 0.2478,
+          "val_objective": 0.8517
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5604,
+          "val_balanced_accuracy": 0.5359,
+          "val_brier_score": 0.2185,
+          "val_objective": 0.8284
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.566,
+          "val_balanced_accuracy": 0.5,
+          "val_brier_score": 0.0487,
+          "val_objective": 0.816
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-14",
+          "test_window": "2018-04-02 -> 2019-07-19",
+          "test_samples": 24040,
+          "roc_auc": 0.5891,
+          "balanced_accuracy": 0.5377,
+          "brier_score": 0.2096
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-12",
+          "test_window": "2019-07-29 -> 2020-11-12",
+          "test_samples": 24790,
+          "roc_auc": 0.7825,
+          "balanced_accuracy": 0.7106,
+          "brier_score": 0.1986
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-05",
+          "test_window": "2020-11-23 -> 2022-03-08",
+          "test_samples": 24928,
+          "roc_auc": 0.608,
+          "balanced_accuracy": 0.5562,
+          "brier_score": 0.2069
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-02-28",
+          "test_window": "2022-03-16 -> 2023-06-30",
+          "test_samples": 24960,
+          "roc_auc": 0.6055,
+          "balanced_accuracy": 0.5502,
+          "brier_score": 0.2251
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-22",
+          "test_window": "2023-07-10 -> 2024-10-25",
+          "test_samples": 24959,
+          "roc_auc": 0.5696,
+          "balanced_accuracy": 0.5351,
+          "brier_score": 0.2463
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 40399,
+        "positive_rate_pct": 3.91,
+        "roc_auc": 0.6147,
+        "brier_score": 0.2197,
+        "balanced_accuracy": 0.5842,
+        "precision": 0.0591,
+        "recall": 0.4788,
+        "f1": 0.1051
+      },
+      "economic_backtest_10k_normal_5bps": null,
+      "economic_backtest_10k_stressed_15bps": null,
+      "economic_backtest_1lakh_sensitivity_5bps": null,
+      "governance_status": "VALIDATED_PASS",
+      "governance_reasons": [
+        "Auxiliary model passed OOS discrimination gate (non-order-generating)"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/volatility_expansion_model_logreg_l2_c05.joblib"
+    },
+    "reversal_prediction_model": {
+      "model_id": "reversal_prediction_model",
+      "description": "Predicts 5-day mean-reversion bounce after oversold extension (RSI<40 or lower Bollinger band)",
+      "is_trading_model": true,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 35386,
+        "validation": 5929,
+        "locked_final_test": 9582
+      },
+      "selected_family": "logreg_l2_c05",
+      "selected_threshold": 0.6,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.6,
+          "val_roc_auc": 0.6153,
+          "val_balanced_accuracy": 0.5072,
+          "val_brier_score": 0.2265,
+          "val_objective": 2.5457
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.55,
+          "val_roc_auc": 0.5987,
+          "val_balanced_accuracy": 0.5318,
+          "val_brier_score": 0.214,
+          "val_objective": 1.5555
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.5956,
+          "val_balanced_accuracy": 0.5008,
+          "val_brier_score": 0.2014,
+          "val_objective": -5.0
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-02-12",
+          "test_window": "2018-02-28 -> 2019-06-06",
+          "test_samples": 5312,
+          "roc_auc": 0.6109,
+          "balanced_accuracy": 0.5676,
+          "brier_score": 0.24
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-05-29",
+          "test_window": "2019-06-14 -> 2020-10-06",
+          "test_samples": 5853,
+          "roc_auc": 0.6265,
+          "balanced_accuracy": 0.5929,
+          "brier_score": 0.2907
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-09-28",
+          "test_window": "2020-10-14 -> 2022-02-14",
+          "test_samples": 3646,
+          "roc_auc": 0.5041,
+          "balanced_accuracy": 0.5044,
+          "brier_score": 0.2514
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-02-07",
+          "test_window": "2022-02-22 -> 2023-06-05",
+          "test_samples": 5041,
+          "roc_auc": 0.6224,
+          "balanced_accuracy": 0.559,
+          "brier_score": 0.2389
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-05-29",
+          "test_window": "2023-06-13 -> 2024-10-25",
+          "test_samples": 3420,
+          "roc_auc": 0.6232,
+          "balanced_accuracy": 0.5442,
+          "brier_score": 0.2257
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 9582,
+        "positive_rate_pct": 27.68,
+        "roc_auc": 0.5544,
+        "brier_score": 0.2327,
+        "balanced_accuracy": 0.505,
+        "precision": 0.3343,
+        "recall": 0.0422,
+        "f1": 0.075
+      },
+      "economic_backtest_10k_normal_5bps": {
+        "total_trades": 160,
+        "unique_sessions": 113,
+        "unique_symbols": 21,
+        "win_rate_pct": 34.38,
+        "gross_expectancy_pct": -0.2157,
+        "net_expectancy_pct": -0.7741,
+        "total_net_pnl_inr": -6192.91,
+        "net_return_on_capital_pct": -61.93,
+        "profit_factor": 0.6273,
+        "max_drawdown_pct": 67.7,
+        "sharpe_ratio": -1.408,
+        "ci_95_lower_pct": -1.717,
+        "ci_95_upper_pct": 0.7654,
+        "best_symbol_excluded": "PERSISTENT",
+        "leave_best_symbol_out_expectancy_pct": -0.9093,
+        "cost_pct_per_trade": 0.5584,
+        "by_year": {
+          "2024": {
+            "trades": 23,
+            "win_rate_pct": 34.78,
+            "mean_net_ret_pct": 0.0367,
+            "net_pnl_inr": 42.24
+          },
+          "2025": {
+            "trades": 74,
+            "win_rate_pct": 36.49,
+            "mean_net_ret_pct": -0.5691,
+            "net_pnl_inr": -2105.81
+          },
+          "2026": {
+            "trades": 63,
+            "win_rate_pct": 31.75,
+            "mean_net_ret_pct": -1.3109,
+            "net_pnl_inr": -4129.34
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 78,
+            "win_rate_pct": 23.08,
+            "mean_net_ret_pct": -1.8454
+          },
+          "TRENDING_DOWN": {
+            "trades": 65,
+            "win_rate_pct": 47.69,
+            "mean_net_ret_pct": 0.453
+          },
+          "TRENDING_UP": {
+            "trades": 17,
+            "win_rate_pct": 35.29,
+            "mean_net_ret_pct": -0.5508
+          }
+        }
+      },
+      "economic_backtest_10k_stressed_15bps": {
+        "total_trades": 160,
+        "unique_sessions": 113,
+        "unique_symbols": 21,
+        "win_rate_pct": 31.25,
+        "gross_expectancy_pct": -0.2157,
+        "net_expectancy_pct": -0.9741,
+        "total_net_pnl_inr": -7792.91,
+        "net_return_on_capital_pct": -77.93,
+        "profit_factor": 0.5594,
+        "max_drawdown_pct": 82.25,
+        "sharpe_ratio": -1.772,
+        "ci_95_lower_pct": -1.917,
+        "ci_95_upper_pct": 0.5654,
+        "best_symbol_excluded": "PERSISTENT",
+        "leave_best_symbol_out_expectancy_pct": -1.1093,
+        "cost_pct_per_trade": 0.7584,
+        "by_year": {
+          "2024": {
+            "trades": 23,
+            "win_rate_pct": 30.43,
+            "mean_net_ret_pct": -0.1633,
+            "net_pnl_inr": -187.76
+          },
+          "2025": {
+            "trades": 74,
+            "win_rate_pct": 35.14,
+            "mean_net_ret_pct": -0.7691,
+            "net_pnl_inr": -2845.81
+          },
+          "2026": {
+            "trades": 63,
+            "win_rate_pct": 26.98,
+            "mean_net_ret_pct": -1.5109,
+            "net_pnl_inr": -4759.34
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 78,
+            "win_rate_pct": 21.79,
+            "mean_net_ret_pct": -2.0454
+          },
+          "TRENDING_DOWN": {
+            "trades": 65,
+            "win_rate_pct": 43.08,
+            "mean_net_ret_pct": 0.253
+          },
+          "TRENDING_UP": {
+            "trades": 17,
+            "win_rate_pct": 29.41,
+            "mean_net_ret_pct": -0.7508
+          }
+        }
+      },
+      "economic_backtest_1lakh_sensitivity_5bps": {
+        "total_trades": 160,
+        "unique_sessions": 113,
+        "unique_symbols": 21,
+        "win_rate_pct": 36.88,
+        "gross_expectancy_pct": -0.2157,
+        "net_expectancy_pct": -0.6325,
+        "total_net_pnl_inr": -50601.11,
+        "net_return_on_capital_pct": -50.6,
+        "profit_factor": 0.6815,
+        "max_drawdown_pct": 57.97,
+        "sharpe_ratio": -1.15,
+        "ci_95_lower_pct": -1.5754,
+        "ci_95_upper_pct": 0.907,
+        "best_symbol_excluded": "PERSISTENT",
+        "leave_best_symbol_out_expectancy_pct": -0.7677,
+        "cost_pct_per_trade": 0.4168,
+        "by_year": {
+          "2024": {
+            "trades": 23,
+            "win_rate_pct": 43.48,
+            "mean_net_ret_pct": 0.1783,
+            "net_pnl_inr": 2050.8
+          },
+          "2025": {
+            "trades": 74,
+            "win_rate_pct": 36.49,
+            "mean_net_ret_pct": -0.4275,
+            "net_pnl_inr": -15818.88
+          },
+          "2026": {
+            "trades": 63,
+            "win_rate_pct": 34.92,
+            "mean_net_ret_pct": -1.1693,
+            "net_pnl_inr": -36833.02
+          }
+        },
+        "by_regime": {
+          "RANGE_SIDEWAYS": {
+            "trades": 78,
+            "win_rate_pct": 25.64,
+            "mean_net_ret_pct": -1.7038
+          },
+          "TRENDING_DOWN": {
+            "trades": 65,
+            "win_rate_pct": 49.23,
+            "mean_net_ret_pct": 0.5946
+          },
+          "TRENDING_UP": {
+            "trades": 17,
+            "win_rate_pct": 41.18,
+            "mean_net_ret_pct": -0.4092
+          }
+        }
+      },
+      "governance_status": "REJECTED",
+      "governance_reasons": [
+        "OOS trade count 160 < 200 minimum",
+        "Net expectancy -0.7741% <= 0%",
+        "Clustered 95% CI lower bound -1.717% <= 0%",
+        "Profit factor 0.6273 < 1.30",
+        "Max drawdown 67.7% > 15.0%",
+        "Cost-stressed (15 bps) expectancy -0.9741% <= 0%",
+        "Leave-best-symbol-out expectancy -0.9093% <= 0%"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/reversal_prediction_model_logreg_l2_c05.joblib"
+    },
+    "liquidity_risk_model": {
+      "model_id": "liquidity_risk_model",
+      "description": "Predicts liquidity dry-up (>35% turnover drop over next 5 sessions) to block illiquid entries",
+      "is_trading_model": false,
+      "dataset_provider": "yahoo_finance_15yr_daily",
+      "interval": "1d",
+      "sample_counts": {
+        "train": 180505,
+        "validation": 39935,
+        "locked_final_test": 40399
+      },
+      "selected_family": "lgbm_reg_d4",
+      "selected_threshold": 0.5,
+      "validation_iterations": [
+        {
+          "family": "logreg_l2_c05",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.7439,
+          "val_balanced_accuracy": 0.6768,
+          "val_brier_score": 0.1913,
+          "val_objective": 1.0823
+        },
+        {
+          "family": "lgbm_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.7725,
+          "val_balanced_accuracy": 0.699,
+          "val_brier_score": 0.1796,
+          "val_objective": 1.122
+        },
+        {
+          "family": "xgb_reg_d4",
+          "selected_val_threshold": 0.5,
+          "val_roc_auc": 0.7734,
+          "val_balanced_accuracy": 0.584,
+          "val_brier_score": 0.1173,
+          "val_objective": 1.0654
+        }
+      ],
+      "walk_forward_5fold": [
+        {
+          "fold": 1,
+          "train_end": "2018-03-14",
+          "test_window": "2018-04-02 -> 2019-07-19",
+          "test_samples": 24040,
+          "roc_auc": 0.7684,
+          "balanced_accuracy": 0.6954,
+          "brier_score": 0.1905
+        },
+        {
+          "fold": 2,
+          "train_end": "2019-07-12",
+          "test_window": "2019-07-29 -> 2020-11-12",
+          "test_samples": 24790,
+          "roc_auc": 0.7736,
+          "balanced_accuracy": 0.6949,
+          "brier_score": 0.1829
+        },
+        {
+          "fold": 3,
+          "train_end": "2020-11-05",
+          "test_window": "2020-11-23 -> 2022-03-08",
+          "test_samples": 24928,
+          "roc_auc": 0.7727,
+          "balanced_accuracy": 0.6912,
+          "brier_score": 0.1901
+        },
+        {
+          "fold": 4,
+          "train_end": "2022-02-28",
+          "test_window": "2022-03-16 -> 2023-06-30",
+          "test_samples": 24960,
+          "roc_auc": 0.7742,
+          "balanced_accuracy": 0.6849,
+          "brier_score": 0.1722
+        },
+        {
+          "fold": 5,
+          "train_end": "2023-06-22",
+          "test_window": "2023-07-10 -> 2024-10-25",
+          "test_samples": 24959,
+          "roc_auc": 0.766,
+          "balanced_accuracy": 0.6913,
+          "brier_score": 0.1891
+        }
+      ],
+      "locked_final_test_metrics": {
+        "samples": 40399,
+        "positive_rate_pct": 15.64,
+        "roc_auc": 0.7573,
+        "brier_score": 0.1813,
+        "balanced_accuracy": 0.6864,
+        "precision": 0.3201,
+        "recall": 0.6149,
+        "f1": 0.421
+      },
+      "economic_backtest_10k_normal_5bps": null,
+      "economic_backtest_10k_stressed_15bps": null,
+      "economic_backtest_1lakh_sensitivity_5bps": null,
+      "governance_status": "VALIDATED_PASS",
+      "governance_reasons": [
+        "Auxiliary model passed OOS discrimination gate (non-order-generating)"
+      ],
+      "artifact_path": "backend/ml_artifacts/part23/liquidity_risk_model_lgbm_reg_d4.joblib"
+    },
+    "market_depth_model": {
+      "model_id": "market_depth_model",
+      "description": "5-level NSE order-book imbalance & absorption classifier (requires multi-session genuine historical L2 depth)",
+      "is_trading_model": true,
+      "dataset_provider": "groww_live_depth",
+      "interval": "depth",
+      "sample_counts": {
+        "captured_rows": 5132,
+        "unique_sessions": 2,
+        "unique_symbols": 180
+      },
+      "selected_family": null,
+      "selected_threshold": null,
+      "validation_iterations": [],
+      "walk_forward_5fold": [],
+      "locked_final_test_metrics": null,
+      "economic_backtest_10k_normal_5bps": null,
+      "economic_backtest_10k_stressed_15bps": null,
+      "governance_status": "BLOCKED_BY_DATA_ACCESS",
+      "governance_reasons": [
+        "Only 2 trading session(s) (5132 snapshots across 180 symbols) of genuine 5-level Groww depth captured so far.",
+        "Historical 15-year or multi-month NSE L2 order-book depth is NOT available via free APIs; requires paid NSE Historical Order/Trade feed or Tick Data Inc. (PAID_REQUIRES_APPROVAL), or 30+ live sessions of ongoing Groww depth accumulation.",
+        "Per non-negotiable rule #10, historical order-book depth is NEVER reconstructed from OHLCV."
+      ],
+      "artifact_path": null
+    }
+  }
+}

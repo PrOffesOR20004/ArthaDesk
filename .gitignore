@@ -52,6 +52,9 @@ test-results/
 # Local databases, runtime dumps & temporary files
 # NOTE: Do NOT ignore genuine schema/migration .sql files!
 .pgdata/
+.pg17/
+.pg17.zip
+data/historical_warehouse/
 *.db
 *.sqlite
 *.sqlite3

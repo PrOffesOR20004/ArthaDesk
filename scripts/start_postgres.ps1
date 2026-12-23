@@ -8,7 +8,13 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $EnvFile = Join-Path $RepoRoot ".env"
-$PgBin = "C:\Program Files\PostgreSQL\17\bin"
+$LocalPgBin = Join-Path $RepoRoot ".pg17\pgsql\bin"
+$SystemPgBin = "C:\Program Files\PostgreSQL\17\bin"
+if (Test-Path (Join-Path $LocalPgBin "pg_ctl.exe")) {
+    $PgBin = $LocalPgBin
+} else {
+    $PgBin = $SystemPgBin
+}
 $DataDir = Join-Path $RepoRoot ".pgdata"
 $LogDir = Join-Path $RepoRoot "logs"
 $LogFile = Join-Path $LogDir "postgres.log"

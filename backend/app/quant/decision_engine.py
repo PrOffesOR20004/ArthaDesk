@@ -566,12 +566,41 @@ def evaluate_universe_decisions(
     held_symbols = {h.trading_symbol.upper() for h in db.query(ActualGrowwHolding).all()}
     settings_row = db.query(UserSetting).first()
 
+    # ROOT-CAUSE FIX: Never restrict market-wide evaluation to only the 55 seeded universe_stage=1 stocks!
+    # Include ALL eligible active NSE CASH EQ instruments that have genuine observations or 5m candles
+    # in the active mode (catches mid-cap/small-cap movers like BOSCHLTD regardless of watchlist membership).
+    from sqlalchemy import or_
+
+    active_candle_inst_ids = {
+        row[0]
+        for row in db.query(OHLCVCandle.instrument_id)
+        .filter(
+            OHLCVCandle.interval == interval,
+            OHLCVCandle.source.in_(candle_sources),
+        )
+        .distinct()
+        .all()
+    }
+    active_quote_inst_ids = {
+        row[0]
+        for row in db.query(MarketObservation.instrument_id)
+        .filter(
+            MarketObservation.source.in_(("groww_rest_quote", "yahoo_finance_demo_quote") if active_mode != "GROWW_LIVE" else ("groww_rest_quote",)),
+        )
+        .distinct()
+        .all()
+    }
+    dynamic_ids = list(active_candle_inst_ids | active_quote_inst_ids)
+
     q = db.query(InstrumentMaster).filter(
         InstrumentMaster.exchange == "NSE",
         InstrumentMaster.segment == "CASH",
         InstrumentMaster.is_index.is_(False),
         InstrumentMaster.is_active.is_(True),
-        InstrumentMaster.universe_stage <= stage,
+        or_(
+            InstrumentMaster.universe_stage <= stage,
+            InstrumentMaster.id.in_(dynamic_ids) if dynamic_ids else False,
+        ),
     )
     if sector:
         q = q.filter(InstrumentMaster.sector == sector)

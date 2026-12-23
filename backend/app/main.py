@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
 from app import database
-from app.api import ai_assistant, auth, decisions_v080, groww, intraday_v075, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, v070_terminal, workspace
+from app.api import ai_assistant, auth, decisions_v080, groww, intraday_v075, market, market_data, ml_lab, paper, portfolio, replay_backtest, strategies, testing_replay, v070_terminal, workspace
 from app.ai.proactive_monitor import proactive_monitor_worker
 from app.config import configure_logging, get_settings
 from app.models import tables  # noqa: F401
@@ -234,6 +234,7 @@ def create_app() -> FastAPI:
     app.include_router(workspace.router)
     app.include_router(ml_lab.router)
     app.include_router(ai_assistant.router)
+    app.include_router(testing_replay.router)
 
     @app.websocket("/ws/market")
     async def ws_market_stream(websocket: WebSocket):

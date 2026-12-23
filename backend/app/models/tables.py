@@ -992,3 +992,190 @@ class WebPushSubscription(Base):
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+# ==============================================================================
+# Isolated Testing & Historical Replay Tables (Strictly Separate from Production)
+# ==============================================================================
+
+
+class TestingSession(Base):
+    """Isolated Live Paper Testing or Historical Replay session metadata."""
+
+    __tablename__ = "testing_sessions"
+    __table_args__ = (
+        Index("ix_testing_sessions_mode_status", "data_mode", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    data_provider: Mapped[str] = mapped_column(String(48), nullable=False)  # TRUEDATA | TRUEDATA_REPLAY
+    data_mode: Mapped[str] = mapped_column(String(48), nullable=False)  # TRUEDATA_LIVE_PAPER | TRUEDATA_HISTORICAL_REPLAY
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="CREATED")
+    trading_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    symbols_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    replay_speed: Mapped[str | None] = mapped_column(String(16), nullable=True)  # 1x | 2x | 5x | 10x | max
+    initial_capital: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=Decimal("10000.00"))
+    current_capital: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=Decimal("10000.00"))
+    simulated_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    events_processed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_events: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class TestingSignal(Base):
+    """Signals detected and risk-evaluated inside an isolated testing/replay session."""
+
+    __tablename__ = "testing_signals"
+    __table_args__ = (
+        Index("ix_testing_signals_session_ts", "session_id", "signal_timestamp"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("testing_sessions.id"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    data_provider: Mapped[str] = mapped_column(String(48), nullable=False)
+    data_mode: Mapped[str] = mapped_column(String(48), nullable=False)
+    trading_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    strategy_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    direction: Mapped[str] = mapped_column(String(8), nullable=False)  # LONG | SHORT
+    signal_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    entry_price: Mapped[Decimal | None] = mapped_column(Numeric(16, 4), nullable=True)
+    stop_loss: Mapped[Decimal | None] = mapped_column(Numeric(16, 4), nullable=True)
+    target_price: Mapped[Decimal | None] = mapped_column(Numeric(16, 4), nullable=True)
+    strategy_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    risk_reward_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_regime: Mapped[str] = mapped_column(String(32), nullable=False, default="UNCERTAIN")
+    risk_approved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    executed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    execution_assumptions_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class TestingPaperTrade(Base):
+    """Isolated paper trades executed strictly inside a TrueData Live Paper or Historical Replay session."""
+
+    __tablename__ = "testing_paper_trades"
+    __table_args__ = (
+        Index("ix_testing_trades_session_open", "session_id", "is_open"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("testing_sessions.id"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    data_provider: Mapped[str] = mapped_column(String(48), nullable=False)
+    data_mode: Mapped[str] = mapped_column(String(48), nullable=False)
+    trading_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    strategy_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False)  # LONG | SHORT
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    signal_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    entry_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    entry_price: Mapped[Decimal] = mapped_column(Numeric(16, 4), nullable=False)
+    stop_loss: Mapped[Decimal] = mapped_column(Numeric(16, 4), nullable=False)
+    target_price: Mapped[Decimal] = mapped_column(Numeric(16, 4), nullable=False)
+    exit_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    exit_price: Mapped[Decimal | None] = mapped_column(Numeric(16, 4), nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    gross_pnl: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    total_charges: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=Decimal("0.00"))
+    net_pnl: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    slippage_bps: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
+    spread_bps: Mapped[float] = mapped_column(Float, nullable=False, default=3.0)
+    market_regime: Mapped[str] = mapped_column(String(32), nullable=False, default="UNCERTAIN")
+    strategy_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    risk_reward_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_open: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    execution_assumptions_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class TestingSessionMetric(Base):
+    """Persisted performance & signal quality summary for a testing or replay session."""
+
+    __tablename__ = "testing_session_metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("testing_sessions.id"), nullable=False, unique=True)
+    run_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    data_provider: Mapped[str] = mapped_column(String(48), nullable=False)
+    data_mode: Mapped[str] = mapped_column(String(48), nullable=False)
+    is_provisional: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    metrics_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+# ==============================================================================
+# Part 23: 15-Year Historical Market-Data Warehouse Metadata Tables (Additive)
+# ==============================================================================
+
+
+class HistoricalDataManifest(Base):
+    """Provenance, checksum, and coverage manifest for Parquet & PostgreSQL historical datasets."""
+
+    __tablename__ = "historical_data_manifests"
+    __table_args__ = (
+        UniqueConstraint("provider", "exchange", "symbol", "interval", name="uq_hist_manifest_key"),
+        Index("ix_hist_manifest_provider_interval", "provider", "interval"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    exchange: Mapped[str] = mapped_column(String(16), nullable=False, default="NSE")
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    interval: Mapped[str] = mapped_column(String(16), nullable=False)  # 1d|1wk|1mo|60m|15m|5m|1m|depth
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    parquet_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    sha256_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    license_status: Mapped[str] = mapped_column(String(64), nullable=False, default="PRIVATE_RESEARCH_ONLY")
+    data_version: Mapped[str] = mapped_column(String(32), nullable=False, default="part23_v1")
+    quality_status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING")  # VALID|WARN|FAIL|PENDING
+    quality_summary_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class CorporateAction(Base):
+    """Historical corporate actions (splits, dividends, bonuses) stored separately from raw OHLCV."""
+
+    __tablename__ = "corporate_actions"
+    __table_args__ = (
+        UniqueConstraint("provider", "exchange", "symbol", "action_type", "ex_date", name="uq_corp_action_key"),
+        Index("ix_corp_action_symbol_date", "symbol", "ex_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    exchange: Mapped[str] = mapped_column(String(16), nullable=False, default="NSE")
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    action_type: Mapped[str] = mapped_column(String(24), nullable=False)  # SPLIT|DIVIDEND|BONUS
+    ex_date: Mapped[date] = mapped_column(Date, nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)  # split ratio (e.g. 2.0 for 2:1) or dividend INR
+    raw_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class HistoricalUniverseSnapshot(Base):
+    """Point-in-time historical universe & index membership records with explicit survivorship notes."""
+
+    __tablename__ = "historical_universe_snapshots"
+    __table_args__ = (
+        UniqueConstraint("snapshot_date", "universe_name", "provider", name="uq_hist_universe_key"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    snapshot_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    universe_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    symbol_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    symbols_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    includes_delisted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    survivorship_note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

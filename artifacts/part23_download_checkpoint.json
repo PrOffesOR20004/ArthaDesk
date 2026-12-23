@@ -1,0 +1,653 @@
+{
+  "completed": {
+    "yahoo_finance_15yr_daily:1d:NIFTY50": {
+      "rows": 3681,
+      "start": "2011-12-23",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:NIFTY50": {
+      "rows": 5084,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_15yr_daily:1d:BANKNIFTY": {
+      "rows": 3693,
+      "start": "2011-12-23",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:BANKNIFTY": {
+      "rows": 5084,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_15yr_daily:1d:FINNIFTY": {
+      "rows": 1,
+      "start": "2026-12-23",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_15yr_daily:1d:SENSEX": {
+      "rows": 3683,
+      "start": "2011-12-23",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_15yr_daily:1d:INDIAVIX": {
+      "rows": 3677,
+      "start": "2011-12-23",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_15yr_daily:1d:RELIANCE": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 17
+    },
+    "yahoo_finance_15yr_daily:1d:TCS": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 62
+    },
+    "yahoo_finance_15yr_daily:1d:HDFCBANK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 18
+    },
+    "yahoo_finance_15yr_daily:1d:ICICIBANK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 17
+    },
+    "yahoo_finance_15yr_daily:1d:INFY": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 34
+    },
+    "yahoo_finance_15yr_daily:1d:SBIN": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 14
+    },
+    "yahoo_finance_15yr_daily:1d:BHARTIARTL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:ITC": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 22
+    },
+    "yahoo_finance_15yr_daily:1d:LT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 20
+    },
+    "yahoo_finance_15yr_daily:1d:KOTAKBANK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:AXISBANK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 13
+    },
+    "yahoo_finance_15yr_daily:1d:HINDUNILVR": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 31
+    },
+    "yahoo_finance_15yr_daily:1d:BAJFINANCE": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 19
+    },
+    "yahoo_finance_15yr_daily:1d:MARUTI": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:SUNPHARMA": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 23
+    },
+    "yahoo_finance_15yr_daily:1d:TATASTEEL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:NTPC": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 35
+    },
+    "yahoo_finance_15yr_daily:1d:POWERGRID": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 39
+    },
+    "yahoo_finance_15yr_daily:1d:ONGC": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 44
+    },
+    "yahoo_finance_15yr_daily:1d:M&M": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:HCLTECH": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 61
+    },
+    "yahoo_finance_15yr_daily:1d:WIPRO": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 26
+    },
+    "yahoo_finance_15yr_daily:1d:TECHM": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 25
+    },
+    "yahoo_finance_15yr_daily:1d:ASIANPAINT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 32
+    },
+    "yahoo_finance_15yr_daily:1d:ULTRACEMCO": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:TITAN": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:ADANIENT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:ADANIPORTS": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:JSWSTEEL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:HINDALCO": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:COALINDIA": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 33
+    },
+    "yahoo_finance_15yr_daily:1d:BAJAJFINSV": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:NESTLEIND": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 40
+    },
+    "yahoo_finance_15yr_daily:1d:DRREDDY": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:CIPLA": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 15
+    },
+    "yahoo_finance_15yr_daily:1d:APOLLOHOSP": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 20
+    },
+    "yahoo_finance_15yr_daily:1d:DIVISLAB": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:EICHERMOT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:HEROMOTOCO": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 27
+    },
+    "yahoo_finance_15yr_daily:1d:GRASIM": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:BPCL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 32
+    },
+    "yahoo_finance_15yr_daily:1d:INDUSINDBK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 14
+    },
+    "yahoo_finance_15yr_daily:1d:BRITANNIA": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 18
+    },
+    "yahoo_finance_15yr_daily:1d:TATACONSUM": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:SBILIFE": {
+      "rows": 2279,
+      "start": "2017-10-03",
+      "end": "2026-12-23",
+      "corp_actions": 8
+    },
+    "yahoo_finance_15yr_daily:1d:HDFCLIFE": {
+      "rows": 2247,
+      "start": "2017-11-17",
+      "end": "2026-12-23",
+      "corp_actions": 8
+    },
+    "yahoo_finance_15yr_daily:1d:BAJAJ-AUTO": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:TRENT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 18
+    },
+    "yahoo_finance_15yr_daily:1d:BEL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 40
+    },
+    "yahoo_finance_15yr_daily:1d:BOSCHLTD": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 19
+    },
+    "yahoo_finance_15yr_daily:1d:SIEMENS": {
+      "rows": 3699,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:ABB": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 19
+    },
+    "yahoo_finance_15yr_daily:1d:HAL": {
+      "rows": 2157,
+      "start": "2018-04-02",
+      "end": "2026-12-23",
+      "corp_actions": 17
+    },
+    "yahoo_finance_15yr_daily:1d:DLF": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 17
+    },
+    "yahoo_finance_15yr_daily:1d:INDIGO": {
+      "rows": 2745,
+      "start": "2015-11-10",
+      "end": "2026-12-23",
+      "corp_actions": 5
+    },
+    "yahoo_finance_15yr_daily:1d:CHOLAFIN": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 31
+    },
+    "yahoo_finance_15yr_daily:1d:TVSMOTOR": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 25
+    },
+    "yahoo_finance_15yr_daily:1d:CUMMINSIND": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 30
+    },
+    "yahoo_finance_15yr_daily:1d:PIDILITIND": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 17
+    },
+    "yahoo_finance_15yr_daily:1d:HAVELLS": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 24
+    },
+    "yahoo_finance_15yr_daily:1d:DIXON": {
+      "rows": 2289,
+      "start": "2017-09-18",
+      "end": "2026-12-23",
+      "corp_actions": 10
+    },
+    "yahoo_finance_15yr_daily:1d:PERSISTENT": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 32
+    },
+    "yahoo_finance_15yr_daily:1d:COFORGE": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 32
+    },
+    "yahoo_finance_15yr_daily:1d:POLYCAB": {
+      "rows": 1900,
+      "start": "2019-04-16",
+      "end": "2026-12-23",
+      "corp_actions": 8
+    },
+    "yahoo_finance_15yr_daily:1d:LUPIN": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 16
+    },
+    "yahoo_finance_15yr_daily:1d:AUROPHARMA": {
+      "rows": 3699,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 33
+    },
+    "yahoo_finance_15yr_daily:1d:RECLTD": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 44
+    },
+    "yahoo_finance_15yr_daily:1d:PFC": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 43
+    },
+    "yahoo_finance_15yr_daily:1d:BANKBARODA": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 12
+    },
+    "yahoo_finance_15yr_daily:1d:PNB": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 10
+    },
+    "yahoo_finance_15yr_daily:1d:CANBK": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 12
+    },
+    "yahoo_finance_15yr_daily:1d:VEDL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 33
+    },
+    "yahoo_finance_15yr_daily:1d:GAIL": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 33
+    },
+    "yahoo_finance_15yr_daily:1d:IOC": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 31
+    },
+    "yahoo_finance_15yr_daily:1d:BBOX": {
+      "rows": 3700,
+      "start": "2011-12-23",
+      "end": "2026-12-23",
+      "corp_actions": 5
+    },
+    "yahoo_finance_15yr_daily:1d:JPL": {
+      "rows": 39,
+      "start": "2026-10-28",
+      "end": "2026-12-23",
+      "corp_actions": 0
+    },
+    "yahoo_finance_2yr_60m:60m:RELIANCE": {
+      "rows": 5076,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:TCS": {
+      "rows": 5067,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:HDFCBANK": {
+      "rows": 5077,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ICICIBANK": {
+      "rows": 5065,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:INFY": {
+      "rows": 5071,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:SBIN": {
+      "rows": 5075,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:BHARTIARTL": {
+      "rows": 5068,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ITC": {
+      "rows": 5076,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:LT": {
+      "rows": 5068,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:KOTAKBANK": {
+      "rows": 5073,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:AXISBANK": {
+      "rows": 5072,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:HINDUNILVR": {
+      "rows": 5070,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:BAJFINANCE": {
+      "rows": 5073,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:MARUTI": {
+      "rows": 5068,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:SUNPHARMA": {
+      "rows": 5070,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:TATASTEEL": {
+      "rows": 5067,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:NTPC": {
+      "rows": 5073,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:POWERGRID": {
+      "rows": 5072,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ONGC": {
+      "rows": 5075,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:M&M": {
+      "rows": 5068,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:HCLTECH": {
+      "rows": 5068,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:WIPRO": {
+      "rows": 5076,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ASIANPAINT": {
+      "rows": 5066,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ULTRACEMCO": {
+      "rows": 5054,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:TITAN": {
+      "rows": 5067,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:ADANIENT": {
+      "rows": 5064,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:JSWSTEEL": {
+      "rows": 5065,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:HINDALCO": {
+      "rows": 5073,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    },
+    "yahoo_finance_2yr_60m:60m:COALINDIA": {
+      "rows": 5075,
+      "start": "2024-01-09",
+      "end": "2026-12-23"
+    }
+  },
+  "failed": {
+    "yahoo_finance_15yr_daily:1d:TATAMOTORS": "HTTP 404",
+    "yahoo_finance_2yr_60m:60m:TATAMOTORS": "HTTP 404"
+  },
+  "stats": {
+    "total_requests": 114,
+    "successful_requests": 112,
+    "failed_requests": 2,
+    "bars_downloaded": 440889,
+    "verified_bars": 440889,
+    "duplicate_bars_rejected": 0
+  },
+  "updated_at": "2026-12-23T09:23:05.824380+00:00"
+}

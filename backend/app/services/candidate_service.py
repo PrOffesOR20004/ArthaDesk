@@ -33,7 +33,7 @@ from app.quant.ranking_engine import build_whole_market_ranking
 from app.services.data_mode import get_mode_info, resolve_request_mode
 from app.services.market_service import get_market_overview, get_sector_analysis
 from app.services.portfolio_service import evaluate_holding_review, get_portfolio_dashboard
-from app.services.universe_scanner import search_eligible_universe
+from app.services.universe_scanner import search_eligible_universe, universe_rolling_scanner
 
 VALID_CANDIDATE_STATUSES: tuple[str, ...] = (
     "DISCOVERED",
@@ -280,6 +280,7 @@ def get_authoritative_candidates(
         )
 
     universe_cov = search_eligible_universe(db, limit=1, mode=active_mode)["coverage"]
+    funnel_snap = universe_rolling_scanner.get_anomaly_funnel_snapshot(db, mode=active_mode)
 
     return {
         "generated_at_ist": datetime.now(IST).isoformat(),
@@ -294,6 +295,8 @@ def get_authoritative_candidates(
             "rejected_by_risk": len(rejected_by_risk),
             "no_trade": len(no_trade),
             "total_evaluated": len(all_plans),
+            "anomaly_promoted_stage2": funnel_snap["stocks_promoted_stage2"],
+            "anomaly_validated_stage3": funnel_snap["stocks_passed_stage3"],
         },
         "buy_candidates": buy_candidates,
         "short_candidates": short_candidates,
@@ -303,6 +306,13 @@ def get_authoritative_candidates(
         "no_trade": no_trade,
         "all_candidates": all_plans,
         "universe_coverage": universe_cov,
+        "anomaly_funnel": {
+            "stocks_promoted_stage2": funnel_snap["stocks_promoted_stage2"],
+            "stocks_validated_stage3": funnel_snap["stocks_validated_stage3"],
+            "stocks_passed_stage3": funnel_snap["stocks_passed_stage3"],
+            "promoted_shortlist": funnel_snap["promoted_shortlist"][:10],
+            "stage3_candidates": funnel_snap["stage3_candidates"][:10],
+        },
     }
 
 

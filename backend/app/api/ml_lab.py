@@ -442,3 +442,45 @@ def get_lab_provider_audit(db: Session = Depends(get_db)) -> dict[str, Any]:
 @router.post("/api/v1/lab/ingest")
 async def trigger_lab_ingest(req: LabIngestRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     return await ingest_verified_lab_datasets(db, symbols=req.symbols)
+
+
+@router.get("/api/v1/ml/autonomous-research/report")
+def get_latest_autonomous_research_report() -> dict[str, Any]:
+    """Return the latest persisted Part 21 Autonomous Iterative Research & Economic Validation Report."""
+    from app.quant.ml.autonomous_research import load_latest_research_report
+
+    rep = load_latest_research_report()
+    if not rep:
+        return {"available": False, "message": "No autonomous research cycle has been run yet."}
+    return {"available": True, **rep}
+
+
+@router.post("/api/v1/ml/autonomous-research/run")
+def trigger_autonomous_research_cycle(
+    candle_source: str = Query(default="groww_historical_candles"),
+    max_symbols: int = Query(default=50, ge=5, le=150),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Execute the Part 21 multi-iteration training, economic validation & governance cycle."""
+    from app.quant.ml.autonomous_research import run_autonomous_research_cycle
+
+    return run_autonomous_research_cycle(db, candle_source=candle_source, max_symbols=max_symbols)
+
+
+@router.get("/api/v1/warehouse/summary")
+def get_historical_warehouse_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Return Part 23 15-Year Historical Parquet + PostgreSQL Warehouse coverage & quality gate summary."""
+    from app.services.historical_warehouse import get_warehouse_summary_fast
+
+    return get_warehouse_summary_fast(db)
+
+
+@router.get("/api/v1/ml/part23/report")
+def get_part23_model_validation_report() -> dict[str, Any]:
+    """Return the persisted Part 23 15-Year 8-Model Walk-Forward, Locked Test & Economic Validation Report."""
+    import json
+    from app.quant.ml.part23_pipeline import PART23_REPORT_JSON
+
+    if not PART23_REPORT_JSON.exists():
+        return {"available": False, "message": "Part 23 model validation pipeline has not been run yet."}
+    return {"available": True, **json.loads(PART23_REPORT_JSON.read_text(encoding="utf-8"))}

@@ -247,6 +247,14 @@ export function PersonalDashboard() {
       ? candidates?.watch_candidates || []
       : candidates?.rejected_by_risk || [];
 
+  const anomalyFunnel = home?.anomaly_funnel;
+  const survSummary = home?.surveillance_summary;
+  const yahooBackup = home?.yahoo_backup_status;
+  const apiBudget = home?.api_rate_limiter;
+  const activeWarn = survSummary?.active_warnings || {};
+  const liveDataReqs = apiBudget?.total_requests_by_category?.live_data ?? 0;
+  const liveDataRemaining = apiBudget?.remaining_minute_budget?.live_data ?? 300;
+
   return (
     <div className="space-y-5 min-w-0 max-w-full">
       {/* Terminal Header Bar */}
@@ -313,6 +321,83 @@ export function PersonalDashboard() {
 
       {/* Prominent MY LIVE POSITIONS Panel (P0 — Actual Groww Intraday + Voice Alerts) */}
       <LivePositionsPanel compact />
+
+      {/* 3-Stage Full-NSE Anomaly Funnel & Position Surveillance Monitoring Strip */}
+      {anomalyFunnel && (
+        <Card className="p-3.5 border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                NSE Anomaly Funnel &amp; Position Surveillance
+              </span>
+              <StatusBadge
+                label={mode === "GROWW_LIVE" ? "PRIMARY: GROWW" : `MODE: ${mode}`}
+                tone={mode === "GROWW_LIVE" ? "bull" : "warn"}
+              />
+              <StatusBadge
+                label={`BACKUP YAHOO: ${yahooBackup?.status || "STANDBY"} (DELAYED)`}
+                tone="neutral"
+              />
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                API: {liveDataReqs} used · {liveDataRemaining}/300 min budget
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              Last Scan: {formatIST(anomalyFunnel.last_full_cycle_completed_at_ist || home?.generated_at_ist)}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Scanned</div>
+              <div className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                {(anomalyFunnel.stocks_scanned_last_cycle || 0).toLocaleString("en-IN")} / {(anomalyFunnel.universe_eligible_nse_eq || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Promoted (S2)</div>
+              <div className="font-mono font-bold text-sky-600 dark:text-sky-400">
+                {anomalyFunnel.stocks_promoted_stage2 ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Validated (S3)</div>
+              <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                {anomalyFunnel.stocks_passed_stage3 ?? 0} / {anomalyFunnel.stocks_validated_stage3 ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Surveilled Pos</div>
+              <div className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                {survSummary?.total_positions_under_surveillance ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Heavy Selling</div>
+              <div className={`font-mono font-bold ${(activeWarn.heavy_selling_warnings || 0) > 0 ? "text-rose-500" : "text-slate-600 dark:text-slate-300"}`}>
+                {activeWarn.heavy_selling_warnings ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Order-Book</div>
+              <div className={`font-mono font-bold ${(activeWarn.order_book_imbalance_warnings || 0) > 0 ? "text-amber-500" : "text-slate-600 dark:text-slate-300"}`}>
+                {activeWarn.order_book_imbalance_warnings ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">MFE Giveback</div>
+              <div className={`font-mono font-bold ${(activeWarn.mfe_giveback_warnings || 0) > 0 ? "text-rose-500" : "text-slate-600 dark:text-slate-300"}`}>
+                {activeWarn.mfe_giveback_warnings ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+              <div className="text-[10px] text-slate-500 uppercase">Mkt Weakness</div>
+              <div className={`font-mono font-bold ${(activeWarn.market_weakness_warnings || 0) > 0 ? "text-rose-500" : "text-slate-600 dark:text-slate-300"}`}>
+                {activeWarn.market_weakness_warnings ?? 0}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* ArthaDesk AI Daily Attention & Proactive Monitor Strip */}
       <Card className="p-3.5 border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.06] via-transparent to-sky-500/[0.06]">
@@ -913,6 +998,74 @@ export function PersonalDashboard() {
           )}
         </Card>
       </div>
+
+      {/* SECTION 8: MISSED OPPORTUNITIES & FULL-NSE SCANNER AUDIT (Categories A-H) */}
+      {home?.missed_opportunity_audit && (
+        <Card className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Missed Opportunities &amp; Full-NSE Scanner Audit (Independent of Watchlist)
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Audits NSE equities with &ge;{home.missed_opportunity_audit.min_move_threshold_pct}% intraday move/range across all{" "}
+                {(coverage?.total_eligible_nse_eq || 0).toLocaleString("en-IN")} eligible stocks · Failure classes A–H
+              </p>
+            </div>
+            <span className="font-mono text-[11px] text-slate-500">
+              Audited: {home.missed_opportunity_audit.total_big_movers_audited ?? 0} movers · Date:{" "}
+              {home.missed_opportunity_audit.session_date}
+            </span>
+          </div>
+          {(home.missed_opportunity_audit.items || []).length === 0 ? (
+            <div className="text-xs text-slate-500">No big intraday movers (&ge;2.5%) recorded for this session yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left font-mono">
+                <thead className="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th className="py-2 pr-3">Symbol</th>
+                    <th className="py-2 pr-3 text-right">LTP</th>
+                    <th className="py-2 pr-3 text-right">Max Move</th>
+                    <th className="py-2 pr-3">Legs</th>
+                    <th className="py-2 pr-3">Continuation</th>
+                    <th className="py-2 pr-3">Audit Class</th>
+                    <th className="py-2">Reason</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
+                  {(home.missed_opportunity_audit.items || []).slice(0, 12).map((m: any) => (
+                    <tr
+                      key={m.symbol}
+                      onClick={() => setSelectedSymbol(m.symbol)}
+                      className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40"
+                    >
+                      <td className="py-1.5 pr-3 font-bold text-slate-900 dark:text-slate-100">{m.symbol}</td>
+                      <td className="py-1.5 pr-3 text-right">{formatINR(m.ltp)}</td>
+                      <td className="py-1.5 pr-3 text-right text-emerald-500 font-semibold">+{m.max_intraday_move_pct}%</td>
+                      <td className="py-1.5 pr-3">{m.momentum_legs}</td>
+                      <td className="py-1.5 pr-3">
+                        <StatusBadge
+                          label={m.continuation_status}
+                          tone={
+                            m.continuation_status === "FRESH_CONTINUATION_ENTRY"
+                              ? "bull"
+                              : m.continuation_status === "TOO_EXTENDED_DO_NOT_CHASE"
+                              ? "warn"
+                              : "neutral"
+                          }
+                        />
+                      </td>
+                      <td className="py-1.5 pr-3 text-[11px]">{m.failure_classification}</td>
+                      <td className="py-1.5 text-[11px] text-slate-500 truncate max-w-xs">{m.why_missed_or_status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
